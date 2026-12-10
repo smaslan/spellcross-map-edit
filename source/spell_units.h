@@ -551,6 +551,7 @@ public:
 	SpellUnitRec* unit;
 	// position
 	MapXY coor;
+	MapXY coor_orig;
 	// experience
 	int experience; // discrete experience (big number)
 	int experience_level; // level 1 to 12

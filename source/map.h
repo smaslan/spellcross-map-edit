@@ -888,6 +888,7 @@ class SpellMap
 		int SortUnitIDs();
 		void SortUnits();
 		MapUnit *GetCursorUnit(TScroll* scroll=NULL);
+		MapUnit *CheckOverlapUnit(MapUnit *ref_unit);
 		MapUnit* CanSelectUnit(MapXY pos);
 		MapUnit *SelectUnit(MapUnit* new_unit,bool scroll_to=false);
 		int UnitChanged(int clear=false);

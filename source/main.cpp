@@ -1026,6 +1026,7 @@ void MainFrame::OnClose(wxCloseEvent& ev)
                 new_unit->coor = pos;
             else
                 new_unit->coor = MapXY(0,0);
+            new_unit->coor_orig = new_unit->coor;
             if(new_unit->is_event)
             {
                 // event unit - place to MissionStart
@@ -2997,10 +2998,20 @@ void MainFrame::OnClearBuf(wxCommandEvent& event)
     OnToolPageClick(rev);
 
     auto* unit = spell_map->GetSelectedUnit();
-    if(unit && unit->in_placement && unit->not_placed_yet)
+    if(unit && unit->in_placement)
     {
-        // cancel unit in placement        
-        spell_map->RemoveUnit(unit, true);
+        if(unit->not_placed_yet)
+        {
+            // cancel new unit in placement        
+            spell_map->RemoveUnit(unit, true);
+        }
+        else
+        {
+			// revert movement of existing unit in placement
+            unit->coor = unit->coor_orig;
+			unit->in_placement = false;
+            unit->was_moved = true;
+        }
     }
 
     auto sel_snd = spell_map->SoundSelected();
@@ -3176,18 +3187,23 @@ void MainFrame::OnCanvasLMouseDown(wxMouseEvent& event)
             {
 				auto ctrl_down = event.ControlDown();
 
-                if(!ctrl_down && cur_unit && (cur_unit == sel_unit || cur_unit->in_placement))
+                if(!ctrl_down && sel_unit && (sel_unit->in_placement || sel_unit->coor == select_pos))
                 {
                     // move/place unit
+					bool is_dup = spell_map->CheckOverlapUnit(sel_unit) != NULL;
+
+                    if(!sel_unit->in_placement)
+						sel_unit->coor_orig = sel_unit->coor; // store orig position for canceling move
+
                     bool was_new_unit = false;
-                    if(spell_map->TileIsVisible())
+                    if(spell_map->TileIsVisible() && !is_dup)
                         was_new_unit = sel_unit->not_placed_yet;
 
                     if(sel_evt)
                         sel_evt->in_placement = false;
-                    if(sel_unit->in_placement && spell_map->TileIsVisible())
+                    if(sel_unit->in_placement && spell_map->TileIsVisible() && !is_dup)
                         sel_unit->not_placed_yet = false;
-                    if(spell_map->TileIsVisible())
+                    if(spell_map->TileIsVisible() && (!is_dup || (is_dup && !sel_unit->in_placement)))
                         sel_unit->in_placement = !sel_unit->in_placement;
 
                     if(sel_unit->in_placement && sel_evt)

@@ -1915,8 +1915,10 @@ std::string MapUnit::GetRandomizerModeName()
 std::string MapUnit::GetUnitConfigString()
 {
 	if(!is_event)
-		return(string_format("static enemy, %s",behave.GetString().c_str()));	
-	return(string_format("%s, %s",spec_type.GetString().c_str(),behave.GetString().c_str()));
+		return(string_format("static enemy, %s",behave.GetString()));	
+	if(is_event)
+		return(string_format("event, %s",spec_type.GetString()));
+	return(string_format("%s, %s",spec_type.GetString(),behave.GetString()));
 }
 
 // morph unit type to target (used e.g. for land/take off action)

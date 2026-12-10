@@ -6252,6 +6252,38 @@ MapUnit *SpellMap::GetCursorUnit(TScroll* scroll)
 	return(cur_unit);
 }
 
+
+// check existence of unit at colliding position with ref unit
+MapUnit *SpellMap::CheckOverlapUnit(MapUnit *ref_unit)
+{
+	for(auto *unit : units)
+	{
+		if(unit == ref_unit)
+			continue;
+		if(unit->coor != ref_unit->coor)
+			continue;
+		if(unit->unit->isAir() != ref_unit->unit->isAir())
+			continue;
+		return(unit);
+	}
+	if(!isGameMode())
+	{
+		for(auto & evt : events->GetEvents())
+			for(auto & unit : evt->units)
+			{
+				if(unit.unit == ref_unit)
+					continue;
+				if(unit.unit->coor != ref_unit->coor)
+					continue;
+				if(unit.unit->unit->isAir() != ref_unit->unit->isAir())
+					continue;
+				return(unit.unit);
+			}
+	}
+	return(NULL);
+}
+
+
 // get currently selected unit
 MapUnit* SpellMap::GetSelectedUnit()
 {	
