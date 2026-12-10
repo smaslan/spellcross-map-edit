@@ -4404,9 +4404,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 
 	// lock stuff while rendering	
 	LockMap();
-	unit_range->ResultLock(true);
-	unit_view->ResultLock(true);
-
+	
 	// make local copies of layers so tools and clipboard can override'em (not very effective solution)
 	std::vector<MapSprite> tiles = this->tiles;
 	std::vector<MapLayer3> anms = this->anms;
@@ -4418,22 +4416,6 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 	std::vector<MapXY> counter_attack_start_alinace = this->counter_attack_post_player;
 	std::vector<MapXY> portals = this->portals;
 	
-
-	// edit tool pre-processing:
-	/*if(msel.size() && tool && tool->isObject())
-	{
-		// object tool selected (house, etc.)
-		auto obj = tool->GetObject();
-		// place object's tiles to L1
-		obj->PlaceMapTiles(tiles,x_size,y_size,msel[0]);
-	}*/
-	/*if(msel.size() && tool && tool->isTool())
-	{
-		// tool selected (trees, etc.)
-		auto tool_sprites = terrain->GetToolSprites(*tool);
-		PasteRandSprites(tiles, msel, tool_sprites);
-	}*/
-
 	// clipboard layers override:
 	if(msel.size())
 	{
@@ -4444,6 +4426,10 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 	}
 
 	int use_view_mask = game_mode || units_view_debug_mode;
+
+	// lock ranging (must be after PasteBuffer() because of ranging spin lock!
+	unit_range->ResultLock(true);
+	unit_view->ResultLock(true);
 
 	MapUnit* unit = GetSelectedUnit();
 	
@@ -7079,6 +7065,7 @@ bool SpellMap::ViewRange::Halt(bool clear_tasks)
 	was_halted++;
 	is_halted = true;
 	ctrl_lock.unlock();
+	task_cv.notify_all();
 
 	// wait while worker is busy processing a task; once it's not BUSY it's safe to modify map data
 	while (true)
@@ -7614,6 +7601,8 @@ void SpellMap::ViewRange::Worker()
 		detect_events = pending.front().detect_events;
 		pending.pop_front();
 		lk.unlock();
+
+		//continue;
 
 		// fire range calculation mode?
 		int is_fire = (action == Action::FIRE);
