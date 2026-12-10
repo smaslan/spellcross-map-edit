@@ -856,22 +856,25 @@ void MainFrame::UpdateMapStatus(SpellMap* map)
 
 void MainFrame::OnClose(wxCloseEvent& ev)
 {
-    if(ev.GetId() == ID_GAMMA_WIN)
+    if(ev.GetId() == ID_GAMMA_WIN && form_gamma)
     {
         form_gamma->Destroy();
+        form_gamma = NULL;
     }
-    else if (ev.GetId() == ID_OBJECTS_WIN)
+    else if (ev.GetId() == ID_OBJECTS_WIN && form_objects)
     {
         form_objects->Destroy();
+		form_objects = NULL;
         LoadToolsetRibbon();
     }
-    else if (ev.GetId() == ID_SPRITES_WIN)
+    else if (ev.GetId() == ID_SPRITES_WIN && form_sprites)
     {
         // on close sprite editor
         Terrain *terr = form_sprites->GetSelectedTerrain();
         Sprite *spr = form_sprites->GetSelectedSprite();        
         bool was_edit = form_sprites->wasSet();
         form_sprites->Destroy();
+		form_sprites = NULL;
         LoadToolsetRibbon();
 
         if(spell_map && spell_map->IsLoaded() && spell_map->terrain == terr && spr)
@@ -889,7 +892,7 @@ void MainFrame::OnClose(wxCloseEvent& ev)
             }
         }
     }
-    else if(ev.GetId() == ID_ANM_WIN)
+    else if(ev.GetId() == ID_ANM_WIN && form_anms)
     {
         // on close ANM viewer
         Terrain* terr = form_anms->GetSelectedTerrain();
@@ -899,6 +902,7 @@ void MainFrame::OnClose(wxCloseEvent& ev)
         bool was_pnm =  form_anms->wasPNM();
         auto [x_ofs,y_ofs] = form_anms->GetPNMoffset();
         form_anms->Destroy();
+		form_anms = NULL;
 
         if(spell_map && spell_map->IsLoaded() && spell_map->terrain == terr)
         {
@@ -941,13 +945,14 @@ void MainFrame::OnClose(wxCloseEvent& ev)
 
         }
     }
-    else if(ev.GetId() == ID_SOUNDS_WIN)
+    else if(ev.GetId() == ID_SOUNDS_WIN && form_sounds)
     {
         // on close sounds viewer        
         SpellSample *snd = form_sounds->GetSelectedSound();
         auto snd_type = form_sounds->GetMapSoundType();
         auto was_edit = form_sounds->WasSoundSet();
         form_sounds->Destroy();
+		form_sounds = NULL;
 
         if(spell_map && spell_map->IsLoaded() && snd)
         {
@@ -975,32 +980,37 @@ void MainFrame::OnClose(wxCloseEvent& ev)
             }
         }                
     }
-    else if(ev.GetId() == ID_PAL_WIN)
+    else if(ev.GetId() == ID_PAL_WIN && form_pal)
     {
         form_pal->Destroy();
+        form_pal = NULL;
     }
-    else if(ev.GetId() == ID_GRES_WIN)
+    else if(ev.GetId() == ID_GRES_WIN && form_gres)
     {
         form_gres->Destroy();
+        form_gres = NULL;
     }
-    else if(ev.GetId() == ID_GRES_ENCODE_WIN)
+    else if(ev.GetId() == ID_GRES_ENCODE_WIN && form_gres_encoder)
     {
         form_gres_encoder->Destroy();
+        form_gres_encoder = NULL;
     }
-    else if(ev.GetId() == ID_TEXT_EDIT_WIN)
+    else if(ev.GetId() == ID_TEXT_EDIT_WIN && form_text_edit)
     {
         form_text_edit->Destroy();
+        form_text_edit = NULL;
     }
-    else if(ev.GetId() == ID_TEXT_EDIT_RAW_WIN)
+    else if(ev.GetId() == ID_TEXT_EDIT_RAW_WIN && form_text_edit_raw)
     {
         form_text_edit_raw->Destroy();
+		form_text_edit_raw = NULL;
     }
-    else if(ev.GetId() == ID_MINIMAP_WIN)
+    else if(ev.GetId() == ID_MINIMAP_WIN && form_minimap)
     {
         delete form_minimap;
         form_minimap = NULL;
     }
-    else if(ev.GetId() == ID_UNITS_WIN)
+    else if(ev.GetId() == ID_UNITS_WIN && form_units)
     {
         // unit editor closed
         auto new_unit = form_units->DoAddUnit();
@@ -1040,24 +1050,28 @@ void MainFrame::OnClose(wxCloseEvent& ev)
             canvas->Refresh();
         }        
         form_units->Destroy();
+		form_units = NULL;
     }
-    else if(ev.GetId() == ID_EVENT_WIN)
+    else if(ev.GetId() == ID_EVENT_WIN && form_events)
     {
         // event editor closed        
         spell_map->SortUnits();
         HistoryPush(); // ###todo: this should be done only if something changed?
         canvas->Refresh();
         form_events->Destroy();
+        form_events = NULL;
     }
-    else if(ev.GetId() == ID_VIDEO_WIN)
+    else if(ev.GetId() == ID_VIDEO_WIN && form_videos)
     {
         // video viwer closed        
         form_videos->Destroy();
+        form_videos = NULL;
     }
-    else if(ev.GetId() == ID_MIDI_WIN)
+    else if(ev.GetId() == ID_MIDI_WIN && form_midi)
     {
         // midi player closed        
         form_midi->Destroy();
+        form_midi = NULL;
     }
     else if(ev.GetId() == ID_UNIT_MODE_WIN)
     {
@@ -1102,13 +1116,13 @@ void MainFrame::OnClose(wxCloseEvent& ev)
         // tree randomizer done
         m_tree_rand.Clear();
 
-        delete form_tree_rand;
+        form_tree_rand->Destroy();
         form_tree_rand = NULL;
     }
     else if(ev.GetId() == ID_UNITS_EDIT_WIN && form_units_edit)
     {
         // tree randomizer done        
-        delete form_units_edit;
+        form_units_edit->Destroy();
         form_units_edit = NULL;
     }
     else

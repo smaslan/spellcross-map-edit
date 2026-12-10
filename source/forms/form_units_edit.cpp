@@ -862,6 +862,8 @@ FormUnitsEdit::~FormUnitsEdit()
 // close window
 void FormUnitsEdit::OnClose(wxCloseEvent& ev)
 {
+	// stop refresh timer
+	m_timer.Stop();
 	// signalize to caller
 	wxPostEvent(GetParent(),ev);
 	ev.Skip();
