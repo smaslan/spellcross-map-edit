@@ -56,9 +56,11 @@ public:
         EVT_SAVE_UNIT,
         EVT_TURN,
         EVT_SURVIVE_TURNS,
-        EVT_TIME_LIMIT
+        EVT_TIME_LIMIT,
+        EVT_ON_KILL,
+        EVT_ENEMIES_REMAINING
     };
-    string EvtNames[12] = 
+    string EvtNames[14] = 
     {
         "Void",
         "MissionStart",
@@ -71,7 +73,9 @@ public:
         "SaveUnit",
         "Turn",
 		"SurviveTurns",
-        "TimeLimit"
+        "TimeLimit",
+        "OnKill",
+		"EnemiesRemaining"
     };       
 
     // event is being placed in edit mode?
@@ -84,6 +88,7 @@ public:
     MapXY position;
     int probability;
     int time_param;
+    int count_param;
     int trig_unit_id;
     MapUnit *trig_unit;
     string type_name;
@@ -133,6 +138,7 @@ public:
     int isObjectiveType();
     int isEventType();
 	int hasTimer();
+    int hasCountParam();
 
 
     vector<string> GetEventTypes();
@@ -160,7 +166,7 @@ private:
     int ConvXY(MapXY pos);
     int GetNextID();
     SpellMapEventRec *FindEvent(int type, int probab, MapXY pos={-1,-1});
-    SpellMapEventRec *FindEvent(int type,int probab,int trig_unit,int time_param=0);
+    SpellMapEventRec *FindEvent(int type,int probab,int trig_unit,int time_param=0,int count_param=0);
     SpellMapEventRec **EventMap(MapXY pos);
 
 public:
@@ -192,9 +198,11 @@ public:
     SpellMapEventsList GetMissionStartEvent(bool clear=false);
     int AddMissionStartUnit(MapUnit *unit, int probab=100);
     SpellMapEventRec* AddSeeUnitEvent(MapUnit* unit,int probab=100);
+    SpellMapEventRec* AddOnKillEvent(MapUnit* unit,int probab=100);
     SpellMapEventRec* AddUnitObjective(MapUnit* unit,SpellMapEventRec::EvtTypes type);
     SpellMapEventRec* AddSeePlaceEvent(MapXY pos,int probab=100);
     SpellMapEventRec* AddTurnEvent(MapXY pos,int turns=1,int probab=100);
+    SpellMapEventRec* AddEnemiesRemainingEvent(MapXY pos,int enemies,int probab=100,int turns=0);
     int ObjectivesDone();
     int GetEventID(SpellMapEventRec * target);
     //SpellMapEventRec::EvtTypes Check

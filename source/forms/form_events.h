@@ -7,7 +7,7 @@
 
 #pragma once
 
-// <wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-10-28 10:33:37
+// <wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-12-08 19:35:34
 #include <wx/artprov.h>
 #include <wx/xrc/xmlres.h>
 #include <wx/string.h>
@@ -43,7 +43,7 @@
 #include <wx/scrolbar.h>
 #include <wx/bmpbuttn.h>
 
-// </wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-10-28 10:33:37
+// </wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-12-08 19:35:34
 
 #include "spellcross.h"
 #include "sprites.h"
@@ -91,7 +91,7 @@ private:
 	void SelectMsgResource();
 
 protected:
-	// <wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-10-28 10:33:37
+	// <wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-12-08 19:35:34
 	enum
 	{
 		wxID_MM_OK = 5999,
@@ -106,6 +106,7 @@ protected:
 		wxID_SPIN_XPOS,
 		wxID_SPIN_YPOS,
 		wxID_SPIN_TRIG_UNIT,
+		wxID_SPIN_UNITS_COUNT,
 		wxID_SPIN_PROB,
 		wxID_SPIN_TIMER,
 		wxID_TXT_UNITS,
@@ -140,6 +141,8 @@ protected:
 	wxSpinCtrl* spinYpos;
 	wxStaticText* m_staticText59;
 	wxSpinCtrl* spinTrigUnit;
+	wxStaticText* m_staticText591;
+	wxSpinCtrl* spinUnitsCount;
 	wxStaticText* m_staticText51;
 	wxSpinCtrl* spinProb;
 	wxStaticText* m_staticText541;
@@ -166,7 +169,7 @@ protected:
 	wxButton* btnMsgStop;
 	wxStatusBar* sBar;
 
-	// </wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-10-28 10:33:37
+	// </wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormEvent' on 2026-12-08 19:35:34
 
 public:
 

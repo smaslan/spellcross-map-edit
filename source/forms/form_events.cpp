@@ -23,7 +23,7 @@ FormEvent::FormEvent(wxWindow* parent,SpellData* spell_data,wxWindowID id,const 
 
 	
 	// === AUTO GENERATED START ===	
-	// <wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormEvent' on 2026-10-28 10:33:37
+	// <wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormEvent' on 2026-12-08 19:35:34
 	this->SetSizeHints( wxSize( 900,600 ), wxDefaultSize );
 	this->SetBackgroundColour( wxSystemSettings::GetColour( wxSYS_COLOUR_MENU ) );
 	
@@ -111,16 +111,18 @@ FormEvent::FormEvent(wxWindow* parent,SpellData* spell_data,wxWindowID id,const 
 	spinXpos = new wxSpinCtrl( this, wxID_SPIN_XPOS, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 10, 0 );
 	spinXpos->SetMinSize( wxSize( 70,-1 ) );
 	
-	bSizer48->Add( spinXpos, 0, wxTOP|wxBOTTOM|wxRIGHT, 5 );
+	bSizer48->Add( spinXpos, 0, wxALL, 5 );
 	
 	m_staticText54 = new wxStaticText( this, wxID_ANY, wxT("Map y-position:"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticText54->Wrap( -1 );
+	m_staticText54->SetMinSize( wxSize( 110,-1 ) );
+	
 	bSizer48->Add( m_staticText54, 0, wxALIGN_CENTER|wxALL, 5 );
 	
 	spinYpos = new wxSpinCtrl( this, wxID_SPIN_YPOS, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 10, 0 );
 	spinYpos->SetMinSize( wxSize( 70,-1 ) );
 	
-	bSizer48->Add( spinYpos, 0, wxTOP|wxBOTTOM|wxRIGHT, 5 );
+	bSizer48->Add( spinYpos, 0, wxALL, 5 );
 	
 	
 	bSizer50->Add( bSizer48, 0, wxEXPAND, 5 );
@@ -138,6 +140,17 @@ FormEvent::FormEvent(wxWindow* parent,SpellData* spell_data,wxWindowID id,const 
 	spinTrigUnit->SetMinSize( wxSize( 70,-1 ) );
 	
 	bSizer56->Add( spinTrigUnit, 0, wxALL, 5 );
+	
+	m_staticText591 = new wxStaticText( this, wxID_ANY, wxT("Units count:"), wxDefaultPosition, wxDefaultSize, 0 );
+	m_staticText591->Wrap( -1 );
+	m_staticText591->SetMinSize( wxSize( 110,-1 ) );
+	
+	bSizer56->Add( m_staticText591, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
+	
+	spinUnitsCount = new wxSpinCtrl( this, wxID_SPIN_UNITS_COUNT, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 99, 0 );
+	spinUnitsCount->SetMinSize( wxSize( 70,-1 ) );
+	
+	bSizer56->Add( spinUnitsCount, 0, wxALL, 5 );
 	
 	
 	bSizer50->Add( bSizer56, 0, wxEXPAND, 5 );
@@ -158,6 +171,8 @@ FormEvent::FormEvent(wxWindow* parent,SpellData* spell_data,wxWindowID id,const 
 	
 	m_staticText541 = new wxStaticText( this, wxID_ANY, wxT("Timer (turns):"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticText541->Wrap( -1 );
+	m_staticText541->SetMinSize( wxSize( 110,-1 ) );
+	
 	bSizer561->Add( m_staticText541, 0, wxALIGN_CENTER_VERTICAL|wxALL, 5 );
 	
 	spinTimer = new wxSpinCtrl( this, wxID_SPIN_TIMER, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 10000, 0 );
@@ -272,7 +287,7 @@ FormEvent::FormEvent(wxWindow* parent,SpellData* spell_data,wxWindowID id,const 
 	this->Centre( wxBOTH );
 	
 
-	// </wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormEvent' on 2026-10-28 10:33:37
+	// </wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormEvent' on 2026-12-08 19:35:34
 	// === AUTO GENERATED END ===
 
 	// set icon
@@ -345,6 +360,7 @@ FormEvent::FormEvent(wxWindow* parent,SpellData* spell_data,wxWindowID id,const 
 	Bind(wxEVT_COMMAND_CHOICE_SELECTED,&FormEvent::OnEditParams,this,wxID_CHB_TYPE);
 	Bind(wxEVT_COMMAND_SPINCTRL_UPDATED,&FormEvent::OnEditParams,this,wxID_SPIN_PROB);
 	Bind(wxEVT_COMMAND_SPINCTRL_UPDATED,&FormEvent::OnEditParams,this,wxID_SPIN_TIMER);
+	Bind(wxEVT_COMMAND_SPINCTRL_UPDATED,&FormEvent::OnEditParams,this,wxID_SPIN_UNITS_COUNT);
 	Bind(wxEVT_COMMAND_SPINCTRL_UPDATED,&FormEvent::OnEditParams,this,wxID_SPIN_XPOS);
 	Bind(wxEVT_COMMAND_SPINCTRL_UPDATED,&FormEvent::OnEditParams,this,wxID_SPIN_YPOS);
 	Bind(wxEVT_COMMAND_SPINCTRL_UPDATED,&FormEvent::OnEditParams,this,wxID_SPIN_TRIG_UNIT);
@@ -607,6 +623,9 @@ void FormEvent::SelectEvent(SpellMapEventRec *evt)
 	// timer (turns)
 	spinTimer->SetValue(spell_event->time_param);
 
+	// units count
+	spinUnitsCount->SetValue(spell_event->count_param);
+
 	// fill position (if applicable)
 	spinXpos->SetRange(0,spell_map->x_size - 1);
 	spinXpos->SetValue(spell_event->position.x);
@@ -840,6 +859,18 @@ void FormEvent::OnEditParams(wxCommandEvent& event)
 	{
 		spell_event->time_param = 0;
 		spinTimer->Enable(false);
+	}
+
+	// count paramter (units count)
+	if(spell_event->hasCountParam())
+	{
+		spell_event->count_param = spinUnitsCount->GetValue();
+		spinUnitsCount->Enable(true);
+	}
+	else
+	{
+		spell_event->count_param = 0;
+		spinUnitsCount->Enable(false);
 	}
 
 	// objective text label

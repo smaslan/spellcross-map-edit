@@ -356,6 +356,16 @@ std::map<int,std::string> SpellUnitRec::c_str_die_action_types ={
 	{2, "Desctructive explosion"}
 };
 
+// die stain types
+std::map<int,std::string> SpellUnitRec::c_str_die_stain_types = {
+	{0, "Original"},
+	{1, "No stain"},
+	{2, "Gray stain (FL*)"},
+	{3, "Blood stain (FK*)"},
+	{4, "Green stain (FZ*)"},
+	{5, "Blue stain (FM*)"}
+};
+
 
 // decode units def file
 SpellUnits::SpellUnits(std::vector<uint8_t>& data,FSUarchive* fsu,FSarchive* fs_info,SpellGraphics* graphics,SpellGraphics* info_graphics,SpellSounds* sounds,UnitBonuses* bonuses)

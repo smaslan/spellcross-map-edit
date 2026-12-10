@@ -1210,7 +1210,7 @@ void FormUnitsEdit::OnSelectUnit(wxCommandEvent& event)
 		pgPropBasic2->AppendIn(grp, new wxBoolPropertyExt("Fire-healed (ENG engine only)", wxT(""), &m_unit->fire_flags, SpellUnitRec::FIRE_FIRE_HEALED));
 		pgPropBasic2->AppendIn(grp, new wxBoolPropertyExt("Ignore light target defence (HonzaQ patch V1.20+)", wxT(""), &m_unit->fire_flags, SpellUnitRec::FIRE_IGNORE_LIGHT_TARGET_DEFENCE));
 		pgPropBasic2->AppendIn(grp, new wxBoolPropertyExt("Ignore armored target defence (HonzaQ patch V1.20+)", wxT(""), &m_unit->fire_flags, SpellUnitRec::FIRE_IGNORE_ARMORED_TARGET_DEFENCE));
-		pgPropBasic2->AppendIn(grp, new wxBoolPropertyExt("Ignore air target defence (HonzaQ patch V1.20+)", wxT(""), &m_unit->fire_flags, SpellUnitRec::FIRE_IGNORE_AIR_TARGET_DEFENCE));
+		pgPropBasic2->AppendIn(grp, new wxBoolPropertyExt("Ignore air target defence (HonzaQ patch V1.20+)", wxT(""), &m_unit->fire_flags, SpellUnitRec::FIRE_IGNORE_AIR_TARGET_DEFENCE));		
 	}	
 	pgPropBasic2->Thaw();
 	pgPropBasic2->FitColumns();
@@ -1240,7 +1240,8 @@ void FormUnitsEdit::OnSelectUnit(wxCommandEvent& event)
 	pgPropGrp->AppendIn(grp,new wxEnumPropertyExt("Projectile name",wxT(""),MapToPGenumChoices(proj_names),&m_unit->projetile_name));
 	pgPropGrp->AppendIn(grp,new wxEnumPropertyExt("Unit INFO.FS resource name",wxT(""),MapToPGenumChoices(info_names),&m_unit->info));
 	pgPropGrp->AppendIn(grp,new wxEnumPropertyExt("Unit glyph icon name",wxT(""),MapToPGenumChoices(icon_names),&m_unit->icon));
-	pgPropBasic->AppendIn(grp,new wxIntPropertyExt("Visible man count",wxT(""),&m_unit->vis,0,5));
+	pgPropGrp->AppendIn(grp,new wxIntPropertyExt("Visible man count",wxT(""),&m_unit->vis,0,5));
+	pgPropGrp->AppendIn(grp, new wxEnumPropertyExt("Die stain type (HonzaQ patch V1.30+)",wxT(""),MapToPGenumChoices(SpellUnitRec::c_str_die_stain_types),&m_unit->fire_flags,SpellUnitRec::FIRE_DIE_STAIN_MASK));
 	
 	grp = pgPropGrp->Append(new wxPropertyCategory("Light unit attack:"));
 	pgPropGrp->AppendIn(grp,new wxBoolPropertyExt("Visible projectile",wxT(""),&m_unit->projectile_visible,SpellUnitRec::PROJECTILE_LIGHT));

@@ -70,6 +70,7 @@ class SpellUnitRec
 		static std::map<int,std::string> c_str_unit_types;
 		static std::map<int,std::string> c_str_action_types;
 		static std::map<int,std::string> c_str_die_action_types;
+		static std::map<int,std::string> c_str_die_stain_types;
 		
 		// type ID (order id)
 		int type_id;
@@ -99,6 +100,8 @@ class SpellUnitRec
 		static constexpr int FIRE_IGNORE_ARMORED_TARGET_DEFENCE = 0x200;
 		static constexpr int FIRE_IGNORE_AIR_TARGET_DEFENCE = 0x400;
 		static constexpr int FIRE_IGNORE_LIGHT_TARGET_DEFENCE = 0x800;
+		static constexpr int FIRE_DIE_STAIN = 0x1000;
+		static constexpr int FIRE_DIE_STAIN_MASK = 0x7000;		
 				
 
 		int isIndirectFire() {return(fire_flags & FIRE_INDIRECT || fire_flags & FIRE_MLRS);}; // any indirect shot

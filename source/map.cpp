@@ -2255,7 +2255,9 @@ int SpellMap::SaveDEF(std::wstring path)
 		SpellMapEventRec::EvtTypes::EVT_TRANSPORT_UNIT,
 		SpellMapEventRec::EvtTypes::EVT_SAVE_UNIT,
 		SpellMapEventRec::EvtTypes::EVT_SURVIVE_TURNS,
-		SpellMapEventRec::EvtTypes::EVT_TURN,		
+		SpellMapEventRec::EvtTypes::EVT_TURN,
+		SpellMapEventRec::EvtTypes::EVT_ON_KILL,
+		SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING,
 		SpellMapEventRec::EvtTypes::EVT_DESTROY_UNIT,
 		SpellMapEventRec::EvtTypes::EVT_DESTROY_OBJ,
 		SpellMapEventRec::EvtTypes::EVT_DESTROY_ALL};
@@ -5087,10 +5089,15 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 				if(evt->is_objective)
 					label += "\x17";
 				label += evt->type_name;
+				std::vector<std::string> sub_labels;
+				if(evt->hasCountParam())
+					sub_labels.push_back(string_format("N:%d",evt->count_param));
 				if(evt->hasTimer() && (evt->time_param > 0 || evt->isTurn()))
-					label += string_format("(T:%d)",evt->time_param);
+					sub_labels.push_back(string_format("T:%d",evt->time_param));
 				if(evt->probability != 100)
-					label += string_format("(%d%%)",evt->probability);
+					sub_labels.push_back(string_format("%d%%",evt->probability));
+				if(!sub_labels.empty())
+					label += "(" + merge_text_lines(sub_labels, ",") + ")";
 				if(!evt->units.empty())
 					label += "\x1A";
 				if(!evt->texts.empty())

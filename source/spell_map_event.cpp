@@ -171,29 +171,51 @@ int SpellMapEventRec::isDestroyObject()
 }
 int SpellMapEventRec::hasTargetUnit()
 {
-	return(evt_type == EVT_SEE_UNIT || evt_type == EVT_SAVE_UNIT || evt_type == EVT_TRANSPORT_UNIT || evt_type == EVT_DESTROY_UNIT);
+	return(evt_type == EVT_SEE_UNIT 
+		|| evt_type == EVT_SAVE_UNIT 
+		|| evt_type == EVT_TRANSPORT_UNIT 
+		|| evt_type == EVT_DESTROY_UNIT
+		|| evt_type == EVT_ON_KILL);
 }
 int SpellMapEventRec::hasPosition(bool with_virtual)
 {
 	// includes virtual position!
 	bool has_pos = evt_type == EVT_SEE_PLACE || evt_type == EVT_DESTROY_OBJ;
 	if(with_virtual)
-		has_pos |= evt_type == EvtTypes::EVT_TURN;
+		has_pos |= evt_type == EvtTypes::EVT_TURN || evt_type == EvtTypes::EVT_ENEMIES_REMAINING;
 	return(has_pos);
 }
 int SpellMapEventRec::hasTimer()
 {
-	return(evt_type == EvtTypes::EVT_SEE_PLACE || evt_type == EvtTypes::EVT_TIME_LIMIT || evt_type == EvtTypes::EVT_TURN || evt_type == EvtTypes::EVT_SURVIVE_TURNS);
+	return(evt_type == EvtTypes::EVT_SEE_PLACE 
+		|| evt_type == EvtTypes::EVT_TIME_LIMIT 
+		|| evt_type == EvtTypes::EVT_TURN 
+		|| evt_type == EvtTypes::EVT_SURVIVE_TURNS
+		|| evt_type == EvtTypes::EVT_ON_KILL
+		|| evt_type == EvtTypes::EVT_ENEMIES_REMAINING);
+}
+int SpellMapEventRec::hasCountParam()
+{
+	return(evt_type == EvtTypes::EVT_ENEMIES_REMAINING);
 }
 // can event be MissionObjective()?
 int SpellMapEventRec::isObjectiveType()
 {
-	return(evt_type != EvtTypes::EVT_VOID && evt_type != EvtTypes::EVT_MISSION_START && evt_type != EvtTypes::EVT_TURN);
+	return(evt_type != EvtTypes::EVT_VOID 
+		&& evt_type != EvtTypes::EVT_MISSION_START 
+		&& evt_type != EvtTypes::EVT_TURN 
+		&& evt_type != EvtTypes::EVT_ENEMIES_REMAINING 
+		&& evt_type != EvtTypes::EVT_ON_KILL);
 }
 // can event record be AddSpecEvent()?
 int SpellMapEventRec::isEventType()
 {
-	return(evt_type == EvtTypes::EVT_MISSION_START || evt_type == EvtTypes::EVT_SEE_UNIT || evt_type == EvtTypes::EVT_SEE_PLACE || evt_type == EvtTypes::EVT_TURN);
+	return(evt_type == EvtTypes::EVT_MISSION_START 
+		|| evt_type == EvtTypes::EVT_SEE_UNIT 
+		|| evt_type == EvtTypes::EVT_SEE_PLACE 
+		|| evt_type == EvtTypes::EVT_TURN
+		|| evt_type == EvtTypes::EVT_ON_KILL
+		|| evt_type == EvtTypes::EVT_ENEMIES_REMAINING);
 }
 
 // return list of text names of event types
@@ -290,10 +312,10 @@ int SpellMapEvents::GetNextID()
 }
 
 // tries to find existing event with identical parameters
-SpellMapEventRec* SpellMapEvents::FindEvent(int type,int probab,int trig_unit,int time_param)
+SpellMapEventRec* SpellMapEvents::FindEvent(int type,int probab,int trig_unit,int time_param,int count_param)
 {
 	for(auto& evt : events)
-		if(type == SpellMapEventRec::EVT_SEE_UNIT && type == evt->evt_type && probab && probab == evt->probability && trig_unit == evt->trig_unit_id && time_param == evt->time_param)
+		if(type == SpellMapEventRec::EVT_SEE_UNIT && type == evt->evt_type && probab && probab == evt->probability && trig_unit == evt->trig_unit_id && time_param == evt->time_param && count_param == evt->count_param)
 			return(evt);
 	return(NULL);
 }
@@ -598,6 +620,7 @@ int SpellMapEvents::AddSpecialEvent(SpellData *data, SpellDEF* def, SpellDefCmd*
 	int event_data_index;
 	int event_probability;
 	int event_time_param = 0;
+	int event_count_param = 0;
 	int event_type;
 	int unit_index = -1;
 	int is_new_event = false;
@@ -741,6 +764,99 @@ int SpellMapEvents::AddSpecialEvent(SpellData *data, SpellDEF* def, SpellDefCmd*
 		// try find another matching event
 		evt = FindEvent(SpellMapEventRec::EVT_TURN,event_probability,unit_index,event_time_param);
 	}
+	else if(cmd->parameters.at(0).compare("OnKill") == 0)
+	{
+		// AddSpecialEvent(OnKill, unit_index, event_data_index, event_probability)
+		event_type = SpellMapEventRec::EVT_ON_KILL;
+		if(cmd->parameters.size() != 4)
+		{
+			// failed - not enough parameters
+			last_error = string_format("Wrong params count in command '%s'!",cmd->full_command);
+			return(1);
+		}
+
+		// unit index
+		if(str2int(cmd->parameters.at(1), unit_index, 50,99))
+		{
+			last_error = string_format("Wrong event unit index param %s in command '%s'!",cmd->parameters.at(1), cmd->full_command);
+			return(1);
+		}
+
+		// event index
+		if(str2int(cmd->parameters.at(2), event_data_index, 0))
+		{
+			last_error = string_format("Wrong event data index param %s in command '%s'!",cmd->parameters.at(2), cmd->full_command);
+			return(1);
+		}
+
+		// probability
+		int prob;
+		str2int(cmd->parameters.at(3), prob, 0);
+		if(prob > 100)
+			event_time_param = prob - 100; // time limit in turns
+		event_probability = std::min(prob, 100);
+
+		// try find another matching event
+		evt = FindEvent(SpellMapEventRec::EVT_ON_KILL,event_probability,unit_index,event_time_param);
+	}
+	else if(cmd->parameters.at(0).compare("EnemiesRemaining") == 0)
+	{
+		// AddSpecialEvent(EnemiesRemaining, count, event_data_index, event_probability)
+		event_type = SpellMapEventRec::EVT_ENEMIES_REMAINING;
+		if(cmd->parameters.size() != 4)
+		{
+			// failed - not enough parameters
+			last_error = string_format("Wrong params count in command '%s'!",cmd->full_command);
+			return(1);
+		}
+
+		// units count
+		if(str2int(cmd->parameters.at(1), event_count_param, 0))
+		{
+			last_error = string_format("Wrong event units count param %s in command '%s'!",cmd->parameters.at(1), cmd->full_command);
+			return(1);
+		}
+
+		// event index
+		if(str2int(cmd->parameters.at(2), event_data_index, 0))
+		{
+			last_error = string_format("Wrong event data index param %s in command '%s'!",cmd->parameters.at(2), cmd->full_command);
+			return(1);
+		}
+
+		// probability
+		int prob;
+		str2int(cmd->parameters.at(3), prob, 0);
+		if(prob > 100)
+			event_time_param = prob - 100; // time limit in turns
+		event_probability = std::min(prob, 100);
+
+		target_position = MapXY(0, 0); // default virtual position for turn event
+		if(cmd->sub_valid)
+		{
+			if(cmd->sub_name != "VirtualPosition")
+			{
+				last_error = string_format("Unknown subcommand '%s' in command '%s'!",cmd->sub_name, cmd->full_command);
+				return(1);
+			}
+			if(cmd->sub_params.size() != 1)
+			{
+				last_error = string_format("Wrong params count in subcommand '%s'!",cmd->sub_name);
+				return(1);
+			}			
+			int xy = 0;
+			str2int(cmd->sub_params.at(0), xy, 0);
+			target_position = ConvXY(xy);
+			if(!target_position.IsSelected())
+			{
+				last_error = string_format("Virtual position %d out of valid range in command '%s'!",xy, cmd->full_command);
+				return(1);
+			}
+		}
+
+		// try find another matching event
+		evt = FindEvent(SpellMapEventRec::EVT_ENEMIES_REMAINING,event_probability,event_count_param,event_time_param);
+	}
 	else
 	{
 		// unknown or not implemented
@@ -761,6 +877,7 @@ int SpellMapEvents::AddSpecialEvent(SpellData *data, SpellDEF* def, SpellDefCmd*
 		evt->position = target_position;
 		evt->probability = event_probability;
 		evt->time_param = event_time_param;
+		evt->count_param = event_count_param;
 		evt->trig_unit_id = unit_index;
 		events.push_back(evt);
 	}
@@ -1124,6 +1241,22 @@ std::tuple<std::string, std::string> SpellMapEventRec::FormatDEFrecord(int *init
 					break;
 				case EvtTypes::EVT_TURN:
 					event_cmd = string_format("AddSpecialEvent(Turn,%d,%d,%d%%),VirtualPosition(%d)",time_param,k,probability,map->ConvXY(position));
+					break;
+				case EvtTypes::EVT_ON_KILL:
+					prob = probability;
+					if(time_param > 0)
+						prob = 100 + time_param; // encode time limit in turns into probability parameter
+					event_cmd = string_format("AddSpecialEvent(OnKill,%d,%d,%d%%)",trig_unit_id,k,prob);
+					if(time_param > 0)
+						event_cmd += string_format(" ;%d%%: 100%% probability with delayed trigger by %d turns",prob,time_param);
+					break;
+				case EvtTypes::EVT_ENEMIES_REMAINING:
+					prob = probability;
+					if(time_param > 0)
+						prob = 100 + time_param; // encode time limit in turns into probability parameter
+					event_cmd = string_format("AddSpecialEvent(EnemiesRemaining,%d,%d,%d%%),VirtualPosition(%d)",count_param,k,prob,map->ConvXY(position));
+					if(time_param > 0)
+						event_cmd += string_format(" ;%d%%: 100%% probability with delayed trigger by %d turns",prob,time_param);
 					break;
 				default:
 					used = false;
@@ -1507,6 +1640,19 @@ SpellMapEventRec* SpellMapEvents::AddSeeUnitEvent(MapUnit* unit,int probab)
 	return(evt);
 }
 
+// add new OnKill() event
+SpellMapEventRec* SpellMapEvents::AddOnKillEvent(MapUnit* unit,int probab)
+{
+	auto evt = new SpellMapEventRec(map);
+	evt->SetType(SpellMapEventRec::EvtTypes::EVT_ON_KILL);
+	evt->trig_unit_id = unit->id;
+	evt->probability = probab;
+	evt->time_param = 0;
+	AddEvent(evt);
+	ResetEvents();
+	return(evt);
+}
+
 // add new SeePlace event at position if not there yet, otherwise return existing
 SpellMapEventRec* SpellMapEvents::AddSeePlaceEvent(MapXY pos,int probab)
 {
@@ -1539,6 +1685,25 @@ SpellMapEventRec* SpellMapEvents::AddTurnEvent(MapXY pos,int turns,int probab)
 	}	
 	return(evt);
 }
+
+// add new SeePlace event at position if not there yet, otherwise return existing
+SpellMapEventRec* SpellMapEvents::AddEnemiesRemainingEvent(MapXY pos,int enemies,int probab,int turns)
+{
+	auto evt = CheckEvent(SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING,&pos);
+	if(!evt)
+	{
+		evt = new SpellMapEventRec(map);
+		evt->SetType(SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING);
+		evt->probability = probab;
+		evt->position = pos;
+		evt->count_param = enemies;
+		evt->time_param = turns;
+		AddEvent(evt);
+		ResetEvents();
+	}	
+	return(evt);
+}
+
 
 // try add unit-related objective (Save, Transport, Destroy) if not exist yet
 SpellMapEventRec* SpellMapEvents::AddUnitObjective(MapUnit* unit,SpellMapEventRec::EvtTypes type)

@@ -28,6 +28,7 @@ It is far from being done but it's getting more and more capable. Here are basic
 - Save map DTA files and map script DEF files.
 - Export graphical and text resources.
 - Encode graphics and text resource to Spellcross formats.
+- Edit units DEF files
 
 <img src="./doc/spell_map_edit_v1.png">    
 <img src="./doc/spell_map_edit_v2.png">
@@ -217,7 +218,7 @@ Metadata `*.info` file recognizes following items:
 
 ## Game mode
 
-At certain point of development I got idea that I could integrate crude version of game engine to the editor. I did not get too far though. I was able to implement basic features like view and attack ranging, path finding, basic state machine for unit movement and actions and events. But I broke some of those things on the way as I was more focused on the editor. You can activate the game mode via menu `Game` but it won't do too much now. But there is a fork of this project that focuses on the game engine part. See [Spellcross Reloaded](https://github.com/luboshorak/spellcross_restoration_tools). The project seems to be on hold, but it definitely moved forward compared to my editor.
+At certain point of development I got idea that I could integrate crude version of game engine to the editor. I did not get too far though. I was able to implement basic features like view and attack ranging, path finding, basic state machine for unit movement and actions and events. But I broke some of those things on the way as I was more focused on the editor. You can activate the game mode via menu `Game` but it won't do too much now. But there is a fork of this project that focuses on the game engine part. See [Spellcross Reloaded](https://github.com/luboshorak/spellcross-reloaded) for details. 
 
 
 ## Credits

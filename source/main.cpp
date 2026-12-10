@@ -2451,10 +2451,19 @@ void MainFrame::OnCanvasPopupSelect(wxCommandEvent& event)
         HistoryPush();
         ViewLayerEvents(true);
     }
-    else if(menu_id == ID_POP_REM_SEEUNIT || menu_id == ID_POP_REM_DESTROY_UNIT || menu_id == ID_POP_REM_SAVE_UNIT || menu_id == ID_POP_REM_TRANSPORT_UNIT)
+    else if(menu_id == ID_POP_REM_SEEUNIT 
+        || menu_id == ID_POP_REM_DESTROY_UNIT 
+        || menu_id == ID_POP_REM_SAVE_UNIT 
+        || menu_id == ID_POP_REM_TRANSPORT_UNIT 
+        || menu_id == ID_POP_REM_ON_KILL)
     {
         // try remove xxxUnit() events
-        std::map<int,SpellMapEventRec::EvtTypes> types = {{ID_POP_REM_SEEUNIT,SpellMapEventRec::EvtTypes::EVT_SEE_UNIT},{ID_POP_REM_DESTROY_UNIT,SpellMapEventRec::EvtTypes::EVT_DESTROY_UNIT},{ID_POP_REM_SAVE_UNIT,SpellMapEventRec::EvtTypes::EVT_SAVE_UNIT},{ID_POP_REM_TRANSPORT_UNIT,SpellMapEventRec::EvtTypes::EVT_TRANSPORT_UNIT}};
+        std::map<int,SpellMapEventRec::EvtTypes> types = {
+            {ID_POP_REM_SEEUNIT,SpellMapEventRec::EvtTypes::EVT_SEE_UNIT},
+            {ID_POP_REM_DESTROY_UNIT,SpellMapEventRec::EvtTypes::EVT_DESTROY_UNIT},
+            {ID_POP_REM_SAVE_UNIT,SpellMapEventRec::EvtTypes::EVT_SAVE_UNIT},
+            {ID_POP_REM_TRANSPORT_UNIT,SpellMapEventRec::EvtTypes::EVT_TRANSPORT_UNIT},
+            {ID_POP_REM_ON_KILL,SpellMapEventRec::EvtTypes::EVT_ON_KILL}};
         auto evt = cur_unit->GetTrigEvent(types.at(menu_id));
         spell_map->events->EraseEvent(evt);
         HistoryPush();
@@ -2504,6 +2513,34 @@ void MainFrame::OnCanvasPopupSelect(wxCommandEvent& event)
         spell_map->events->EraseEvent(evt);
         HistoryPush();
     }
+    else if(menu_id == ID_POP_ADD_ENEMIES_REMAINING)
+    {
+        // try create EnemiesRemaining event
+        spell_map->events->AddEnemiesRemainingEvent(spell_pos,1);
+        HistoryPush();
+        ViewLayerEvents(true);
+    }
+    else if(menu_id == ID_POP_REM_ENEMIES_REMAINING)
+    {
+        // try remove EnemiesRemaining event
+        auto evt = spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING,&spell_pos);
+        spell_map->events->EraseEvent(evt);
+        HistoryPush();
+    }
+    else if(menu_id == ID_POP_ADD_ON_KILL)
+    {
+        // try create OnKill event
+        spell_map->events->AddOnKillEvent(cur_unit);
+        HistoryPush();
+        ViewLayerEvents(true);
+    }
+    /*else if(menu_id == ID_POP_REM_ON_KILL)
+    {
+        // try remove OnKill event
+        auto evt = spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_ON_KILL,&spell_pos);
+        spell_map->events->EraseEvent(evt);
+        HistoryPush();
+    }*/
     else if(menu_id == ID_POP_SELECT_EVENT)
     {
         // select event
@@ -2789,6 +2826,22 @@ void MainFrame::OnCanvasRMouse(wxMouseEvent& event)
             if(wEvents && spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_TURN,&cur_pos))
             {
                 menu.Append(ID_POP_REM_TURN,"Remove Turn event");
+            }
+            if(cur_unit && !cur_unit->GetTrigEvent(SpellMapEventRec::EvtTypes::EVT_ON_KILL))
+            {
+                menu.Append(ID_POP_ADD_ON_KILL,"Create OnKill event");
+            }
+            if(wEvents && cur_unit && cur_unit->GetTrigEvent(SpellMapEventRec::EvtTypes::EVT_ON_KILL))
+            {
+                menu.Append(ID_POP_REM_ON_KILL,"Remove OnKill event");
+            }
+            if(!spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING,&cur_pos))
+            {
+                menu.Append(ID_POP_ADD_ENEMIES_REMAINING,"Create EnemiesRemaining event");
+            }
+            if(wEvents && spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING,&cur_pos))
+            {
+                menu.Append(ID_POP_REM_ENEMIES_REMAINING,"Remove EnemiesRemaining event");
             }
             if(wEvents && cur_unit && sel_evt)
             {
