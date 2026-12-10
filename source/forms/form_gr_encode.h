@@ -139,6 +139,10 @@ public:
 	bool save_pal;
 	int name_overlay_color;
 	int name_overlay_bg_color;
+	bool add_fake_hud_pixel;
+	int fake_hud_pixel_color;
+	int fake_hud_pixel_y;
+	bool crop_x;
 
 	static const std::map<int,std::string> c_resampling;
 	static const std::map<Format,std::string> c_format;

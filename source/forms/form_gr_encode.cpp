@@ -467,7 +467,8 @@ wxThread::ExitCode ProcTh::Entry()
 			gres->Encode(source,buffer,false,info.name,
 				&pal,info.gamma,info.chroma,info.hue,
 				info.x_size,info.y_size,(wxImageResizeQuality)info.resampling,
-				m_config.dither_randomize,info.alpha_threshold,shadow_color,0xFD);
+				m_config.dither_randomize,info.alpha_threshold,shadow_color,0xFD,
+				info.add_fake_hud_pixel, -1, info.fake_hud_pixel_y, info.fake_hud_pixel_color);
 
 			// render overlay name string
 			if(info.name_overlay_color > 0)
@@ -515,12 +516,13 @@ wxThread::ExitCode ProcTh::Entry()
 				// UNITS.FSU sprite
 				auto x_ofs = info.x_offset + m_config.x_offset;
 				auto y_ofs = info.y_offset + m_config.y_offset;
-				auto err = FSU_sprite::SaveSprite(save_path,gres->pixels,gres->x_size,x_ofs,y_ofs,0xFD);
+				std::string errstr;
+				auto err = FSU_sprite::SaveSprite(save_path,gres->pixels,gres->x_size,x_ofs,y_ofs,0xFD,info.crop_x,&errstr);
 				if(err)
 				{
 					m_config.mutex->lock();
 					//if(!m_config.list->empty())
-						m_config.failed_list->push_back(path.filename().string());
+						m_config.failed_list->push_back(string_format("%s: %s", path.filename().string(), errstr));
 					m_config.mutex->unlock();
 					continue;
 				}
@@ -694,6 +696,10 @@ void SpellGresInfo::Clear()
 	save_pal = false;
 	name_overlay_color = 0;
 	name_overlay_bg_color = 223;
+	add_fake_hud_pixel = false;
+	fake_hud_pixel_color = 128;
+	fake_hud_pixel_y = 0;
+	crop_x = false;
 
 	m_last_error.clear();
 }
@@ -863,6 +869,14 @@ int SpellGresInfo::LoadInfo(std::filesystem::path path)
 	// overlay name generator color index (0 to disable)
 	name_overlay_color = info_get_int(info, "name_overlay_color", 0);
 
+	// fake HUD pixel parameters
+	add_fake_hud_pixel = info_get_int(info, "fake_hud_pixel_enable",0);
+	fake_hud_pixel_color = info_get_int(info, "fake_hud_pixel_color",128);
+	fake_hud_pixel_y = info_get_int(info, "fake_hud_pixel_y",0);
+	
+	// crop x-axis left to valid bounds
+	crop_x = info_get_int(info, "crop_x",0);
+
 	return(0);
 }
 
@@ -918,6 +932,14 @@ int SpellGresInfo::SaveInfo(std::filesystem::path path)
 	info += info_make_string("colors",colors_str);
 
 	info += info_make_int("name_overlay_color",name_overlay_color);
+
+	// fake HUD pixel parameters
+	info += info_make_int("fake_hud_pixel_enable",add_fake_hud_pixel);
+	info += info_make_int("fake_hud_pixel_color",fake_hud_pixel_color);
+	info += info_make_int("fake_hud_pixel_y",fake_hud_pixel_y);
+
+	// crop x-axis left to valid bounds
+	info += info_make_int("crop_x",crop_x);
 
 	if(!img_names.empty())
 	{
@@ -996,6 +1018,7 @@ int FormGResEncoder::LoadResource(std::filesystem::path path,int frame_id)
 	pgProperties1->Append(new wxStringPropertyExt(wxT("Image name"),wxT("image"),&m_info.raw_img_name));
 	pgProperties1->Append(new wxStringPropertyExt(wxT("Palette name"),wxT(""),&m_info.pal_name));
 	pgProperties1->Append(new wxEnumPropertyExt(wxT("Format"),wxT(""),MapToPGenumChoices(SpellGresInfo::c_format_menu),(int*)&m_info.format));
+	pgProperties1->Append(new wxBoolPropertyExt(wxT("Transparent"),wxT(""),&m_info.is_transparent));
 	pgProperties1->Append(new wxIntPropertyExt(wxT("x-size"),wxT(""),&m_info.x_size,-1));
 	pgProperties1->Append(new wxIntPropertyExt(wxT("y-size"),wxT(""),&m_info.y_size,-1));
 	pgProperties1->Append(new wxIntPropertyExt(wxT("x-offset"),wxT(""),&m_info.x_offset));
@@ -1003,26 +1026,29 @@ int FormGResEncoder::LoadResource(std::filesystem::path path,int frame_id)
 	pgProperties1->Append(new wxEnumPropertyExt(wxT("Resampling mode"),wxT(""),MapToPGenumChoices(SpellGresInfo::c_resampling),&m_info.resampling));
 	pgProperties1->Append(new wxIntPropertyExt(wxT("Centering width"),wxT(""),&m_info.center_width,-1));
 	pgProperties1->Append(new wxBoolPropertyExt(wxT("Auto y-offset for tree"),wxT(""),&m_info.is_tree_auto_y_offset));
+	pgProperties1->Append(new wxBoolPropertyExt(wxT("Crop left x-axis pixels (FSU only)"),wxT(""),&m_info.crop_x));
 
 	pgProperties2->Append(new wxRealPropertyExt(wxT("Gamma correction"),wxT("gamma"),&m_info.gamma,2,0.1,3.0));
 	pgProperties2->Append(new wxRealPropertyExt(wxT("Color chroma"),wxT("chroma"),&m_info.chroma,2,-1.0,1.0));
 	pgProperties2->Append(new wxRealPropertyExt(wxT("Color hue"),wxT("hue"),&m_info.hue,2,-1.0,1.0));
 	pgProperties2->Append(new wxIntPropertyExt(wxT("Alpha threshold"),wxT("alpha"),&m_info.alpha_threshold,0,255));	
-	pgProperties2->Append(new wxIntPropertyExt(wxT("Land type"),wxT(""),&m_info.land_type,0,13));
-	pgProperties2->Append(new wxBoolPropertyExt(wxT("Transparent"),wxT(""),&m_info.is_transparent));
+	pgProperties2->Append(new wxIntPropertyExt(wxT("Land type"),wxT(""),&m_info.land_type,0,13));	
 	pgProperties2->Append(new wxBoolPropertyExt(wxT("Regenerate palette"),wxT(""),&m_info.regen_pal));
 	pgProperties2->Append(new wxEnumPropertyExt(wxT("Regenerate palette preset"),wxT(""),MapToPGenumChoices(SpellGresInfo::c_regen_palette_presets),(int*)&m_info.regen_pal_preset));
 	pgProperties2->Append(new wxBoolPropertyExt(wxT("Export palettes"),wxT(""),&m_info.save_pal));
 	pgProperties2->Append(new wxStringPropertyExt(wxT("Colors range"),wxT("colors"),&m_info.colors_str));	
 	pgProperties2->Append(new wxIntPropertyExt(wxT("Overlay name color (0: off)"),wxT(""),&m_info.name_overlay_color,0,255));
+	pgProperties2->Append(new wxBoolPropertyExt(wxT("Enable fake HUD pixel"),wxT(""),&m_info.add_fake_hud_pixel));
+	pgProperties2->Append(new wxIntPropertyExt(wxT("Fake HUD pixel color index"),wxT(""),&m_info.fake_hud_pixel_color,0,255));
+	pgProperties2->Append(new wxIntPropertyExt(wxT("Fake HUD pixel color y-offset"),wxT(""),&m_info.fake_hud_pixel_y,0));
 
 	pgProperties1->Thaw();
 	pgProperties1->FitColumns();
-	setPGsize(pgProperties1,11);
+	setPGsize(pgProperties1,13);
 	pgProperties1->GetParent()->Layout();
 	pgProperties2->Thaw();
 	pgProperties2->FitColumns();
-	setPGsize(pgProperties2,11);
+	setPGsize(pgProperties2,13);
 	pgProperties2->GetParent()->Layout();
 	
 
@@ -1580,7 +1606,8 @@ void FormGResEncoder::OnRegenClick(wxCommandEvent& event)
 	m_gres.Encode(m_source,buffer,false,
 		m_info.name,&m_pal,m_info.gamma,m_info.chroma,m_info.hue,
 		m_info.x_size,m_info.y_size,(wxImageResizeQuality)m_info.resampling,
-		slideMinDither->GetValue(),m_info.alpha_threshold,shadow_color,0xFD);
+		slideMinDither->GetValue(),m_info.alpha_threshold,shadow_color,0xFD,
+		m_info.add_fake_hud_pixel, -1, m_info.fake_hud_pixel_y, m_info.fake_hud_pixel_color);
 
 	// render overlay name string
 	if(m_info.name_overlay_color > 0)
@@ -1943,7 +1970,15 @@ void FormGResEncoder::OnPaintResult(wxPaintEvent& event)
 		if(mmViewRef->IsChecked())
 		{			
 			x_ofs -= m_gres.aux.x_offset;
-			y_ofs -= m_gres.aux.y_offset;
+			if(m_info.format == SpellGresInfo::Format::FSU)
+			{
+				/*int x_pix_ofs, y_pix_ofs;
+				m_gres.GetFirstPixel(x_pix_ofs, y_pix_ofs);
+				y_ofs += (-y_pix_ofs + m_gres.aux.y_offset);*/
+				y_ofs += (m_gres.y_size - m_gres.aux.y_offset + 28);
+			}
+			else
+				y_ofs -= m_gres.aux.y_offset;
 			int x_size = max(m_gres.x_size + m_gres.aux.x_offset, m_info.center_width);		
 			pdc.SetPen(wxPen(wxColor(0x0000FF),2,wxPENSTYLE_SHORT_DASH));
 			pdc.DrawLine(x_ofs,0,x_ofs,surf_y-1);
@@ -1951,7 +1986,7 @@ void FormGResEncoder::OnPaintResult(wxPaintEvent& event)
 			pdc.DrawLine(0,y_ofs,surf_x-1,y_ofs);
 
 			// render tile frame
-			if(m_info.format == SpellGresInfo::Format::DTA)
+			if(m_info.format == SpellGresInfo::Format::DTA || m_info.format == SpellGresInfo::Format::FSU)
 			{
 				auto land_type = std::max(std::min(m_info.land_type,13) - 1,0);
 				auto& tile = m_spell_data->special.frame[land_type];

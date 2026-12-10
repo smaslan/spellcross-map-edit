@@ -53,11 +53,13 @@ public:
 	int Encode(wxBitmap &bmp,std::vector<ImgQuantize::Pixel> &buffer, bool preproc_only=true, std::string name="",
 		SpellPalette *target_pal=NULL,double gamma=1.0,double chroma=0.0,double hue=0.0,
 		int x_res_size=0,int y_res_size=0,wxImageResizeQuality resampling_mode=wxIMAGE_QUALITY_BICUBIC,
-		int dither_dist=0,int alpha_threshold=128,int *shadow_color=NULL,uint8_t shadow_index=0);
+		int dither_dist=0,int alpha_threshold=128,int *shadow_color=NULL,uint8_t shadow_index=0,
+		bool hud_pixel=false, int hud_pixel_x=0, int hud_pixel_y=0, int hud_pixel_color=0);
 	int RenderMask(uint8_t* buf,uint8_t* buf_end);
 	int ExportInfo(std::wstring path,std::wstring image_name);
 	int Export(std::wstring path);
 	std::string GetColorRangeString();
+	int GetFirstPixel(int &x, int &y);
 };
 
 class SpellProjectile
