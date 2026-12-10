@@ -1120,7 +1120,7 @@ void FormSprite::FillToolsTree()
 
 
 // set initial sprite
-void FormSprite::SetSprite(Terrain *terr, Sprite *spr)
+void FormSprite::SetSprite(Terrain *terr, Sprite *spr,bool was_set)
 {
 	// select terrain
 	for(int k = 0;k<spell_data->GetTerrainCount();k++)
@@ -1150,7 +1150,7 @@ void FormSprite::SetSprite(Terrain *terr, Sprite *spr)
 	OnSelectSpriteAlt(evt);
 	
 	// sprite was set externally
-	m_was_set = true;
+	m_was_set = was_set;
 }
 
 // on close form

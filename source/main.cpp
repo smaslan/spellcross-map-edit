@@ -1641,7 +1641,8 @@ void MainFrame::OnViewSprites(wxCommandEvent& event)
                 if(pos.isOK())
 				    spr = spell_map->tiles[pos].L1;
             }
-            form_sprites->SetSprite(spell_map->terrain,spr);
+			// set sprite to sprite viewer, but mark it as not edited (so it will be placed to clipboard, not edited to map)
+            form_sprites->SetSprite(spell_map->terrain,spr,false);
         }
         form_sprites->Show();
     }
