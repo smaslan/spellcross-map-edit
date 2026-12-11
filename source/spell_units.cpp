@@ -1889,6 +1889,14 @@ MapUnit::~MapUnit()
 	}
 }
 
+// get unit name or type name if not avaiblable
+std::wstring MapUnit::GetUnitName()
+{
+	if(name.empty())
+		return(unit->name);
+	return(name);
+}
+
 // get name string of unit randomizer
 std::string MapUnit::GetRandomizerModeName()
 {

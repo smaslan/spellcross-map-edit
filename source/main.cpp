@@ -466,6 +466,7 @@ MainFrame::MainFrame(SpellConfig* config, SpellMap *&map, SpellData *&spelldata,
     menuTools->Append(wxID_ANY,"","",wxITEM_SEPARATOR);
     menuTools->Append(ID_ViewObjects,"Objects editor","",wxITEM_NORMAL);
     menuTools->Append(ID_EditTileFlags,"Edit tile flags\tCtrl+F","",wxITEM_NORMAL);
+    menuTools->Append(ID_CheckOverlapUnits,"Check overlapping units","",wxITEM_NORMAL);
     menuTools->Append(wxID_ANY,"","",wxITEM_SEPARATOR);
     menuTools->Append(ID_ViewMiniMap,"View mini-map","",wxITEM_NORMAL);
     menuTools->Append(ID_ViewVoxZ,"View Z-map","",wxITEM_NORMAL);
@@ -624,6 +625,8 @@ MainFrame::MainFrame(SpellConfig* config, SpellMap *&map, SpellData *&spelldata,
     Bind(wxEVT_MENU,&MainFrame::OnBatchMapsLoadSave,this,ID_BatchMapsLoadSave);
     Bind(wxEVT_MENU,&MainFrame::OnUnitsEditor,this,ID_UnitsEditor);
     Bind(wxEVT_MENU,&MainFrame::OnExtractFS,this,ID_ExtractFS);
+    Bind(wxEVT_MENU,&MainFrame::OnCheckOverlapUnits,this,ID_CheckOverlapUnits);
+
 
     
 
@@ -853,7 +856,7 @@ void MainFrame::UpdateMapStatus(SpellMap* map)
 }
 
 
-
+// on close (this form and all child forms)
 void MainFrame::OnClose(wxCloseEvent& ev)
 {
     if(ev.GetId() == ID_GAMMA_WIN && form_gamma)
@@ -1623,59 +1626,68 @@ void MainFrame::OnSetGamma(wxCommandEvent& event)
 // open sprite viewer
 void MainFrame::OnViewSprites(wxCommandEvent& event)
 {    
-    if(!FindWindowById(ID_SPRITES_WIN))
+    if(FindWindowById(ID_SPRITES_WIN))
+        return;
+
+    OnClearBuf(event);
+    
+    form_sprites = new FormSprite(this, spell_data, ID_SPRITES_WIN);
+    if(spell_map)
     {
-        form_sprites = new FormSprite(this, spell_data, ID_SPRITES_WIN);
-        if(spell_map)
+        Sprite *spr = NULL;
+        if(spell_map->isCopyBufferFull() && !spell_map->copy_buf.tiles.empty())
         {
-            Sprite *spr = NULL;
-            if(spell_map->isCopyBufferFull() && !spell_map->copy_buf.tiles.empty())
-            {
-                // preset copy buffer sprite?
-                spr = spell_map->copy_buf.tiles.front().L1;
-            }
-            else
-            {
-				// preset cursor sprite?
-				auto pos = spell_map->GetSelection();
-                if(pos.isOK())
-				    spr = spell_map->tiles[pos].L1;
-            }
-			// set sprite to sprite viewer, but mark it as not edited (so it will be placed to clipboard, not edited to map)
-            form_sprites->SetSprite(spell_map->terrain,spr,false);
+            // preset copy buffer sprite?
+            spr = spell_map->copy_buf.tiles.front().L1;
         }
-        form_sprites->Show();
+        else
+        {
+			// preset cursor sprite?
+			auto pos = spell_map->GetSelection();
+            if(pos.isOK())
+				spr = spell_map->tiles[pos].L1;
+        }
+		// set sprite to sprite viewer, but mark it as not edited (so it will be placed to clipboard, not edited to map)
+        form_sprites->SetSprite(spell_map->terrain,spr,false);
     }
+    form_sprites->Show();
+    
 }
 
 // open ANM viewer
 void MainFrame::OnViewAnms(wxCommandEvent& event)
 {
-    if(!FindWindowById(ID_ANM_WIN))
-    {
-        form_anms = new FormANM(this,spell_data,false,ID_ANM_WIN);
-        form_anms->Show();
-    }
+    if(FindWindowById(ID_ANM_WIN))
+        return;
+
+    OnClearBuf(event);
+    
+    form_anms = new FormANM(this,spell_data,false,ID_ANM_WIN);
+    form_anms->Show();    
 }
 
 // open PNM viewer
 void MainFrame::OnViewPnms(wxCommandEvent& event)
 {
-    if(!FindWindowById(ID_ANM_WIN))
-    {
-        form_anms = new FormANM(this,spell_data,true,ID_ANM_WIN);
-        form_anms->Show();
-    }
+    if(FindWindowById(ID_ANM_WIN))
+        return;
+
+    OnClearBuf(event);
+    
+    form_anms = new FormANM(this,spell_data,true,ID_ANM_WIN);
+    form_anms->Show();    
 }
 
 // open sounds viewer
 void MainFrame::OnViewSounds(wxCommandEvent& event)
 {
-    if(!FindWindowById(ID_SOUNDS_WIN))
-    {
-        form_sounds = new FormSound(this,spell_data,ID_SOUNDS_WIN);
-        form_sounds->Show();
-    }
+    if(FindWindowById(ID_SOUNDS_WIN))
+        return;
+
+    OnClearBuf(event);
+    
+    form_sounds = new FormSound(this,spell_data,ID_SOUNDS_WIN);
+    form_sounds->Show();    
 }
 
 // update tiles context from map selection
@@ -1810,12 +1822,63 @@ void MainFrame::OnTextEditRaw(wxCommandEvent& event)
 // open units viewer/editor
 void MainFrame::OnEditUnit(wxCommandEvent& event)
 {
-    if(!FindWindowById(ID_UNITS_WIN))
+    if(FindWindowById(ID_UNITS_WIN))
+        return;
+
+	int count = 0;
+    if(spell_map)
+        count = spell_map->GetUnitsCount(true);
+    if(!count && spell_map->IsLoaded())
     {
-        form_units = new FormUnits(this,ID_UNITS_WIN);
-        form_units->SetSpellData(spell_data);
-        form_units->SetMapUnit(spell_map->GetSelectedUnit());
-        form_units->Show();
+        OnAddUnit(event);
+        return;
+    }
+        
+    form_units = new FormUnits(this,ID_UNITS_WIN);
+    form_units->SetSpellData(spell_data);
+    form_units->SetMapUnit(spell_map->GetSelectedUnit());
+    form_units->Show();    
+}
+
+// add new unit
+void MainFrame::OnAddUnit(wxCommandEvent& event)
+{
+    if(!spell_map->IsLoaded())
+        return;
+    if(FindWindowById(ID_UNITS_WIN))
+        return;
+
+	OnClearBuf(event);
+
+    // loose unit in placement?
+    auto* unit = spell_map->GetSelectedUnit();
+    if(unit && unit->in_placement && unit->not_placed_yet)
+    {
+        spell_map->RemoveUnit(unit,true);
+        spell_map->SelectUnit(NULL);
+        UpdateMapStatus();
+    }
+
+    form_units = new FormUnits(this,ID_UNITS_WIN);
+    form_units->SetSpellData(spell_data);
+    form_units->SetMapUnit(NULL, spell_map, &m_spell_unit_template);
+    form_units->Show();    
+}
+
+// check overlapping units in map
+void MainFrame::OnCheckOverlapUnits(wxCommandEvent& event)
+{
+    if(!spell_map->IsLoaded())
+        return;
+
+    std::string report;
+    if(spell_map->CheckOverlapUnits(report))
+    {
+        wxMessageBox(wxString(report), _("Overlapping Units Found"), wxOK | wxICON_INFORMATION);
+    }
+    else
+    {
+        wxMessageBox(_("No overlapping units found."), _("Check Overlap"), wxOK | wxICON_INFORMATION);
     }
 }
 
@@ -2296,28 +2359,7 @@ void MainFrame::OnCreateNewObject(wxCommandEvent& event)
     //delete form;    
 }
 
-// add new unit
-void MainFrame::OnAddUnit(wxCommandEvent& event)
-{
-    if(!spell_map->IsLoaded())
-        return;
-    if(FindWindowById(ID_UNITS_WIN))
-        return;
 
-    // loose unit in placement?
-    auto* unit = spell_map->GetSelectedUnit();
-    if(unit && unit->in_placement && unit->not_placed_yet)
-    {
-        spell_map->RemoveUnit(unit,true);
-        spell_map->SelectUnit(NULL);
-        UpdateMapStatus();
-    }
-
-    form_units = new FormUnits(this,ID_UNITS_WIN);
-    form_units->SetSpellData(spell_data);
-    form_units->SetMapUnit(NULL, spell_map, &m_spell_unit_template);
-    form_units->Show();    
-}
 
 // change selected unit randomizer mode
 void MainFrame::OnCycleUnitRandMode(wxCommandEvent& event)
@@ -3684,6 +3726,8 @@ void MainFrame::OnToolBtnClick(wxRibbonButtonBarEvent& event)
             if(id == btn_id)
             {            
                 // this button (event caller):
+
+                OnClearBuf(event);
                 
                 // some tool selected: setup tool pointer
                 SpellObject *obj = (SpellObject*)btns->GetItemClientData(btns->GetItemById(btn_id));

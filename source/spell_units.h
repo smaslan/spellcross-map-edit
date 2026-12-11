@@ -724,6 +724,7 @@ public:
 	int AddExperience(int points=0);
 	int AddExperience(MapUnit *target, int killed);
 	int UpdateModale(double points);
+	std::wstring GetUnitName();
 };
 
 

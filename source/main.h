@@ -185,6 +185,7 @@ private:
     void OnTreesRandomizerPanel(wxCommandEvent& event);
     void OnTreesRandomizer(wxCommandEvent& event);
     void OnUnitsEditor(wxCommandEvent& event);
+    void OnCheckOverlapUnits(wxCommandEvent& event);
 
     void OnToolBtnClick(wxRibbonButtonBarEvent& event);
     void OnToolBtnDropClick(wxRibbonButtonBarEvent& event);
@@ -499,7 +500,8 @@ enum
     ID_TreeRand,
     ID_TreeRandAll,
     ID_TreeRandCfg,
-    ID_UnitsEditor
+    ID_UnitsEditor,
+	ID_CheckOverlapUnits
 };
 
 

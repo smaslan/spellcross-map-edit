@@ -876,7 +876,7 @@ class SpellMap
 		void OnHUDfortresToggle();
 		void OnHUDcreateUnit();
 		
-
+		int GetUnitsCount(bool also_events=true);
 		MapUnit* GetUnit(int id);		
 		int RemoveUnit(MapUnit* unit,bool from_events=false);		
 		MapUnit* ExtractUnit(MapUnit* unit);
@@ -889,6 +889,7 @@ class SpellMap
 		void SortUnits();
 		MapUnit *GetCursorUnit(TScroll* scroll=NULL);
 		MapUnit *CheckOverlapUnit(MapUnit *ref_unit);
+		int CheckOverlapUnits(std::string &report);
 		MapUnit* CanSelectUnit(MapXY pos);
 		MapUnit *SelectUnit(MapUnit* new_unit,bool scroll_to=false);
 		int UnitChanged(int clear=false);

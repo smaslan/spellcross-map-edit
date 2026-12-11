@@ -742,6 +742,9 @@ int SpellMap::Create(SpellData* spelldata, const char *terr_name, int x, int y, 
 	unit_view->ClearUnitsView(ViewRange::ClearMode::RESET);
 
 	SortUnits();
+
+	// init unit pointer PNM
+	pnm_sipka = MapLayer4(spelldata->gres.pnm_sipka);
 	
 	// unlock map
 	is_valid = true;
@@ -2197,6 +2200,14 @@ int SpellMap::SaveDTA(std::wstring path)
 int SpellMap::SaveDEF(std::wstring path)
 {
 	last_error = "";
+
+	// check for overlapping units
+	std::string overlap_errors;
+	if(CheckOverlapUnits(overlap_errors))
+	{
+		last_error = string_format("Saving map DEF file: overlapping units found:\n%s", overlap_errors);
+		return(1);
+	}
 
 	// renumber unit IDs to be compatible with spellcross
 	if(SortUnitIDs())
@@ -4831,7 +4842,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 						}						
 
 						// render selection pointer for selected unit
-						if(unit_selection && unit_selection == unit)
+						if(unit_selection && unit_selection == unit && pnm_sipka.anim)
 						{
 							Sprite* frame = pnm_sipka.anim->frames[pnm_sipka.frame_ofs];
 							frame->Render(pic, pic_end, mxx, myy + top_y_ofs - pnm_sipka.anim->y_max - 8, pic_x_size, filter);
@@ -6267,6 +6278,31 @@ MapUnit *SpellMap::CheckOverlapUnit(MapUnit *ref_unit)
 			}
 	}
 	return(NULL);
+}
+
+// chek if some units are overlapping and return report string
+int SpellMap::CheckOverlapUnits(std::string &report)
+{
+	report.clear();
+	
+	// all units list
+	std::vector<MapUnit*> list = units;
+	for(auto &evt : events->GetEvents())
+		for(auto &unit: evt->units)
+			list.push_back(unit.unit);
+	for(auto &ref_unit: list)
+	{
+		auto* overlap = CheckOverlapUnit(ref_unit);
+		if(overlap)
+		{
+			report += string_format("#%d '%s' collides with #%d '%s' at [x,y]=[%d,%d]\n",
+				ref_unit->id, ref_unit->GetUnitName(), 
+				overlap->id, overlap->GetUnitName(), 
+				overlap->coor.x, overlap->coor.y);
+		}
+	}
+	report = trim_whites(report);
+	return(!report.empty());
 }
 
 
@@ -9382,6 +9418,15 @@ void SpellMap::SetMessageInterface(SpellMessageCraeteFunPtr create_msg,SpellMess
 	m_msg_checker = msg_checker;
 }
 
+// get total units count (optional including events)
+int SpellMap::GetUnitsCount(bool also_events)
+{
+	int count = units.size();
+	if(also_events)
+		for(auto& evt : events->GetEvents())
+			count += evt->units.size();
+	return(count);
+}
 
 // get unit by its id
 MapUnit* SpellMap::GetUnit(int id)
