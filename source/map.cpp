@@ -2203,7 +2203,8 @@ int SpellMap::SaveDEF(std::wstring path)
 
 	// check for overlapping units
 	std::string overlap_errors;
-	if(CheckOverlapUnits(overlap_errors))
+	std::vector<MapUnit*> units_list;
+	if(CheckOverlapUnits(overlap_errors, units_list))
 	{
 		last_error = string_format("Saving map DEF file: overlapping units found:\n%s", overlap_errors);
 		return(1);
@@ -2924,8 +2925,8 @@ tuple<double,double> MapSounds::GetViewVolume(int index,int xs_ofs,int ys_ofs,in
 	// get mean sound position (w. average by volume)
 	MapXY pos(0,0);
 	int count = 0;
-	for(int y = ys_ofs; y < ys_ofs + ys_size; y++)
-		for(int x = xs_ofs; x < xs_ofs + xs_size; x++)
+	for(int y = ys_ofs; y < std::min(ys_ofs + ys_size, y_size); y++)
+		for(int x = xs_ofs; x < std::min(xs_ofs + xs_size, x_size); x++)
 		{					
 			int w = (int)map[x + y*x_size];
 			pos.x += w*x;
@@ -6281,9 +6282,12 @@ MapUnit *SpellMap::CheckOverlapUnit(MapUnit *ref_unit)
 }
 
 // chek if some units are overlapping and return report string
-int SpellMap::CheckOverlapUnits(std::string &report)
+int SpellMap::CheckOverlapUnits(std::string &report, std::vector<MapUnit*> &units_list)
 {
 	report.clear();
+	units_list.clear();
+
+	std::vector<std::pair<const MapUnit*, const MapUnit*>> overlap_pairs;
 	
 	// all units list
 	std::vector<MapUnit*> list = units;
@@ -6294,14 +6298,29 @@ int SpellMap::CheckOverlapUnits(std::string &report)
 	{
 		auto* overlap = CheckOverlapUnit(ref_unit);
 		if(overlap)
-		{
+		{			
+			// prevent duplicate report for the same pair
+			auto canonical_pair = std::minmax(overlap, ref_unit);
+			if(std::ranges::find(overlap_pairs, canonical_pair) != overlap_pairs.end())
+				continue;
+
 			report += string_format("#%d '%s' collides with #%d '%s' at [x,y]=[%d,%d]\n",
 				ref_unit->id, ref_unit->GetUnitName(), 
 				overlap->id, overlap->GetUnitName(), 
 				overlap->coor.x, overlap->coor.y);
+
+			overlap_pairs.push_back(canonical_pair);
+			units_list.push_back(ref_unit);
+			units_list.push_back(overlap);
 		}
 	}
 	report = trim_whites(report);
+
+	// return only unique units list
+	std::ranges::sort(units_list);
+    auto [first, last] = std::ranges::unique(units_list);
+    units_list.erase(first, last);
+
 	return(!report.empty());
 }
 

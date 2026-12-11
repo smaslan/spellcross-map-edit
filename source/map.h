@@ -889,7 +889,7 @@ class SpellMap
 		void SortUnits();
 		MapUnit *GetCursorUnit(TScroll* scroll=NULL);
 		MapUnit *CheckOverlapUnit(MapUnit *ref_unit);
-		int CheckOverlapUnits(std::string &report);
+		int CheckOverlapUnits(std::string &report, std::vector<MapUnit*> &units_list);
 		MapUnit* CanSelectUnit(MapXY pos);
 		MapUnit *SelectUnit(MapUnit* new_unit,bool scroll_to=false);
 		int UnitChanged(int clear=false);

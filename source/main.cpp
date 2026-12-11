@@ -466,7 +466,7 @@ MainFrame::MainFrame(SpellConfig* config, SpellMap *&map, SpellData *&spelldata,
     menuTools->Append(wxID_ANY,"","",wxITEM_SEPARATOR);
     menuTools->Append(ID_ViewObjects,"Objects editor","",wxITEM_NORMAL);
     menuTools->Append(ID_EditTileFlags,"Edit tile flags\tCtrl+F","",wxITEM_NORMAL);
-    menuTools->Append(ID_CheckOverlapUnits,"Check overlapping units","",wxITEM_NORMAL);
+    menuTools->Append(ID_CheckOverlapUnits,"Check overlapping units\tAlt+O","",wxITEM_NORMAL);
     menuTools->Append(wxID_ANY,"","",wxITEM_SEPARATOR);
     menuTools->Append(ID_ViewMiniMap,"View mini-map","",wxITEM_NORMAL);
     menuTools->Append(ID_ViewVoxZ,"View Z-map","",wxITEM_NORMAL);
@@ -665,7 +665,7 @@ MainFrame::MainFrame(SpellConfig* config, SpellMap *&map, SpellData *&spelldata,
 
     spell_map->SetMessageInterface(bind(&MainFrame::ShowMessage,this,placeholders::_1,placeholders::_2,placeholders::_3), bind(&MainFrame::CheckMessageState,this));    
     
-    HistoryCheck();
+    HistoryCheck();     
 
     //auto list = get_text_lines("SurviveTurns,3,",true,',');
 
@@ -1508,6 +1508,10 @@ void MainFrame::OnOpenMap(wxCommandEvent& event)
         wxMessageBox(string_format("Loading Spellcross map file failed with error:\n%s",spell_map->GetLastError().c_str()),"Error",wxICON_ERROR);
     else if(!spell_map->hide_map_load_warnings && !spell_map->GetLastError().empty())
         wxMessageBox(string_format("Loading Spellcross map file ended with warning(s):\n%s",spell_map->GetLastError().c_str()),"Warning",wxICON_WARNING);
+
+	// check for overlapping units
+    if(spell_map->IsLoaded())
+        OnCheckOverlapUnits(event);
     
     // reset layers visibility
     //spell_map->SetGamma(1.30);
@@ -1872,14 +1876,20 @@ void MainFrame::OnCheckOverlapUnits(wxCommandEvent& event)
         return;
 
     std::string report;
-    if(spell_map->CheckOverlapUnits(report))
+    std::vector<MapUnit*> units_list;
+    if(spell_map->CheckOverlapUnits(report, units_list))
     {
         wxMessageBox(wxString(report), _("Overlapping Units Found"), wxOK | wxICON_INFORMATION);
+
+		// pick first unit in list
+		if(!units_list.empty())
+            spell_map->SelectUnit(units_list.front(),true);
     }
-    else
+    else if(event.GetId() == ID_CheckOverlapUnits)
     {
+		// only if explicitly requested by user
         wxMessageBox(_("No overlapping units found."), _("Check Overlap"), wxOK | wxICON_INFORMATION);
-    }
+    }    
 }
 
 // open events viewer/editor
@@ -3040,6 +3050,7 @@ void MainFrame::OnClearBuf(wxCommandEvent& event)
     wxRibbonBarEvent rev;
     OnToolPageClick(rev);
 
+	// cancel unit in placement or revert movement of existing unit in placement
     auto* unit = spell_map->GetSelectedUnit();
     if(unit && unit->in_placement)
     {
@@ -3057,6 +3068,15 @@ void MainFrame::OnClearBuf(wxCommandEvent& event)
         }
     }
 
+	// cancel event in placement
+    auto *sel_evt = spell_map->GetSelectEvent();
+    if(sel_evt && sel_evt->in_placement)
+    {
+        sel_evt->position = sel_evt->position_orig; // revert to original position
+        sel_evt->in_placement = false;
+    }
+
+	// cancel sound in placement
     auto sel_snd = spell_map->SoundSelected();
     if(sel_snd && sel_snd->in_placement && sel_snd->not_placed_yet)
     {
@@ -3347,6 +3367,8 @@ void MainFrame::OnCanvasLMouseDown(wxMouseEvent& event)
                     if(sel_unit)
                         sel_unit->in_placement = false;
                     sel_evt->in_placement = !sel_evt->in_placement;                    
+                    if(sel_evt->in_placement)
+						sel_evt->position_orig = sel_evt->position; // store orig position for canceling move
                     if(!sel_evt->in_placement)
                         HistoryPush();
                 }

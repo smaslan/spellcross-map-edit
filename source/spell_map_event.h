@@ -86,6 +86,7 @@ public:
     // event trigger parameters
     int evt_type;
     MapXY position;
+    MapXY position_orig;
     int probability;
     int time_param;
     int count_param;
