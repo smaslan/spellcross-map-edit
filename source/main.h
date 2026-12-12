@@ -404,7 +404,9 @@ private:
         ID_POP_REM_SOUND,
         ID_POP_UNIT_TO_SEE_PLACE,
         ID_POP_PERSIST_SEL_CLEAR,
-        ID_POP_PERSIST_SEL_ALL
+        ID_POP_PERSIST_SEL_ALL,
+		ID_POP_ADD_DESTROY_OBJECT,
+        ID_POP_REM_DESTROY_OBJECT
     };
 
     // maximum size of minimap panel

@@ -1727,6 +1727,26 @@ SpellMapEventRec* SpellMapEvents::AddUnitObjective(MapUnit* unit,SpellMapEventRe
 	return(evt);
 }
 
+// add new DestroyObject() event
+SpellMapEventRec* SpellMapEvents::AddDestroyObjectObjective(MapXY pos)
+{
+	auto evt = CheckEvent(SpellMapEventRec::EvtTypes::EVT_DESTROY_OBJ,&pos);
+	if(!evt)
+	{
+		evt = new SpellMapEventRec(map);
+		evt->SetType(SpellMapEventRec::EvtTypes::EVT_DESTROY_OBJ);
+		evt->probability = 100;
+		evt->position = pos;
+		evt->count_param = 0;
+		evt->time_param = 0;
+		evt->is_objective = true;
+		AddEvent(evt);
+		ResetEvents();
+	}	
+	return(evt);
+}
+
+
 // are all objectives done?
 int SpellMapEvents::ObjectivesDone()
 {	

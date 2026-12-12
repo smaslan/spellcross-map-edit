@@ -2113,14 +2113,14 @@ void MainFrame::OnExportAllMapsRender(wxCommandEvent& event)
     for(int fid = 0; fid < maps_list.Count(); fid++)
     {        
         auto map_path = maps_list[fid];        
-        SetStatusTextLast(string_format("Exporting map %d of %d: \"%ls\"...",fid+1,maps_list.Count(),map_path.ToStdWstring().c_str()));
+        SetStatusTextLast(string_format("Exporting map %d of %d: \"%s\"...",fid+1,maps_list.Count(),map_path.ToStdWstring()));
 
         // try load map
         SpellMap map;
         map.hide_map_load_warnings = true;
         if(map.Load(std::filesystem::path(map_path.ToStdWstring()),spell_data))
         {
-            wxMessageDialog dlg(this,string_format("Loading map file \"%ls\" failed! Error message:\n%s\n\nContinue?",map_path.ToStdWstring().c_str(), map.GetLastError().c_str()), "Export map render error",wxYES_NO|wxYES_DEFAULT|wxICON_ERROR);
+            wxMessageDialog dlg(this,string_format("Loading map file \"%s\" failed! Error message:\n%s\n\nContinue?",map_path.ToStdWstring(), map.GetLastError()), "Export map render error",wxYES_NO|wxYES_DEFAULT|wxICON_ERROR);
             if(dlg.ShowModal() != wxID_YES)
                 break;
             continue;
@@ -2161,7 +2161,7 @@ void MainFrame::OnBatchMapsLoadSave(wxCommandEvent& event)
     auto src_dir = std::filesystem::path(spell_map->GetTopPath()).parent_path().wstring();
 
     // get source maps
-    wxFileDialog openMapsDialogue(this, "Select map files to render (multiple files allowed)", src_dir, "M*.DTA", "Map DTA files (*.DTA)|*.DTA", wxFD_OPEN|wxFD_MULTIPLE|wxFD_FILE_MUST_EXIST);
+    wxFileDialog openMapsDialogue(this, "Select map files to process (multiple files allowed)", src_dir, "M*.DTA", "Map DTA files (*.DTA)|*.DTA", wxFD_OPEN|wxFD_MULTIPLE|wxFD_FILE_MUST_EXIST);
     if(openMapsDialogue.ShowModal() == wxID_CANCEL)
         return;
     wxArrayString maps_list;
@@ -2171,14 +2171,14 @@ void MainFrame::OnBatchMapsLoadSave(wxCommandEvent& event)
     for(int fid = 0; fid < maps_list.Count(); fid++)
     {        
         auto map_path = maps_list[fid];        
-        SetStatusTextLast(string_format("Processing map %d of %d: \"%ls\"...",fid+1,maps_list.Count(),map_path.ToStdWstring().c_str()));
+        SetStatusTextLast(string_format("Processing map %d of %d: \"%s\"...",fid+1,maps_list.Count(),map_path.ToStdWstring()));
 
         // try load map
         SpellMap map;
         map.hide_map_load_warnings = true;
         if(map.Load(std::filesystem::path(map_path.ToStdWstring()),spell_data))
         {
-            wxMessageDialog dlg(this,string_format("Loading map file \"%ls\" failed! Error message:\n%s\n\nContinue?",map_path.ToStdWstring().c_str(), map.GetLastError().c_str()), "Export map render error",wxYES_NO|wxYES_DEFAULT|wxICON_ERROR);
+            wxMessageDialog dlg(this,string_format("Loading map file \"%s\" failed! Error message:\n%s\n\nContinue?",map_path.ToStdWstring(), map.GetLastError()), "Export map render error",wxYES_NO|wxYES_DEFAULT|wxICON_ERROR);
             if(dlg.ShowModal() != wxID_YES)
                 break;
             continue;
@@ -2187,7 +2187,7 @@ void MainFrame::OnBatchMapsLoadSave(wxCommandEvent& event)
         // try save to same place
         if(map.SaveDTA(map_path.ToStdWstring()))
         {
-            wxMessageDialog dlg(this,string_format("Saving map file \"%ls\" failed! Error message:\n%s\n\nContinue?",map_path.ToStdWstring().c_str(),map.GetLastError().c_str()),"Export map render error",wxYES_NO|wxYES_DEFAULT|wxICON_ERROR);
+            wxMessageDialog dlg(this,string_format("Saving map file \"%s\" failed! Error message:\n%s\n\nContinue?",map_path.ToStdWstring(),map.GetLastError()),"Export map render error",wxYES_NO|wxYES_DEFAULT|wxICON_ERROR);
             if(dlg.ShowModal() != wxID_YES)
                 break;
             continue;
@@ -2602,13 +2602,20 @@ void MainFrame::OnCanvasPopupSelect(wxCommandEvent& event)
         HistoryPush();
         ViewLayerEvents(true);
     }
-    /*else if(menu_id == ID_POP_REM_ON_KILL)
+    else if(menu_id == ID_POP_ADD_DESTROY_OBJECT)
     {
-        // try remove OnKill event
-        auto evt = spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_ON_KILL,&spell_pos);
+        // try create OnKill event
+        spell_map->events->AddDestroyObjectObjective(spell_pos);
+        HistoryPush();
+        ViewLayerEvents(true);
+    }
+    else if(menu_id == ID_POP_REM_DESTROY_OBJECT)
+    {
+        // try remove DestroyObject event
+        auto evt = spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_DESTROY_OBJ,&spell_pos);
         spell_map->events->EraseEvent(evt);
         HistoryPush();
-    }*/
+    }
     else if(menu_id == ID_POP_SELECT_EVENT)
     {
         // select event
@@ -2801,6 +2808,13 @@ void MainFrame::OnCanvasRMouse(wxMouseEvent& event)
             auto cur_pos = spell_map->GetSelection();
             spell_pos = cur_pos;
 
+			bool is_destructible = false;
+            if(cur_pos.isOK())
+            {
+				auto tile = spell_map->GetTile(&cur_pos);
+                is_destructible = tile->L2 && tile->L2->destructible;
+            }
+
             int wUnits = GetMenuBar()->FindItem(ID_ViewUnt)->IsChecked(); // ###todo: optimize?
             int wEvents = GetMenuBar()->FindItem(ID_ViewEvents)->IsChecked(); // ###todo: optimize?
             int wSounds = GetMenuBar()->FindItem(ID_ViewSounds)->IsChecked(); // ###todo: optimize?
@@ -2910,6 +2924,14 @@ void MainFrame::OnCanvasRMouse(wxMouseEvent& event)
             if(wEvents && spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_ENEMIES_REMAINING,&cur_pos))
             {
                 menu.Append(ID_POP_REM_ENEMIES_REMAINING,"Remove EnemiesRemaining event");
+            }
+            if(!spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_DESTROY_OBJ,&cur_pos) && is_destructible)
+            {
+                menu.Append(ID_POP_ADD_DESTROY_OBJECT,"Create DestroyObject event");
+            }
+            if(wEvents && spell_map->events->CheckEvent(SpellMapEventRec::EvtTypes::EVT_DESTROY_OBJ,&cur_pos))
+            {
+                menu.Append(ID_POP_REM_DESTROY_OBJECT,"Remove DestroyObject event");
             }
             if(wEvents && cur_unit && sel_evt)
             {

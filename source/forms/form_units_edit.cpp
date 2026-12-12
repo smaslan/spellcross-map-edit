@@ -1429,6 +1429,7 @@ void FormUnitsEdit::FillSounds()
 	//setPGsize(pgSndRes);
 }
 
+// play sound on double click
 void FormUnitsEdit::OnSndDoubleClick(wxPropertyGridEvent& event)
 {
 	wxPGProperty* prop = event.GetProperty();

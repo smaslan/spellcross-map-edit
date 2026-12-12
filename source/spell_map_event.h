@@ -204,6 +204,7 @@ public:
     SpellMapEventRec* AddSeePlaceEvent(MapXY pos,int probab=100);
     SpellMapEventRec* AddTurnEvent(MapXY pos,int turns=1,int probab=100);
     SpellMapEventRec* AddEnemiesRemainingEvent(MapXY pos,int enemies,int probab=100,int turns=0);
+    SpellMapEventRec* AddDestroyObjectObjective(MapXY pos);
     int ObjectivesDone();
     int GetEventID(SpellMapEventRec * target);
     //SpellMapEventRec::EvtTypes Check

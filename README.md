@@ -256,6 +256,16 @@ Also, you can star my project here on GitHub if you like to help me out on a way
   - Add ridge bridges to templates.
   - Little less buggy.
   - Not finished.  
+- [V0.93 beta, 12th December 2026 (7zip file)](./builds/x64/Spellcross-Map-Editor-V0.93-beta.7z) 
+  - Add new event types for HonzaQ patch V1.30+: OnKill, EnemiesRemaining (see [Spellcross Mod Launcher V1.53+](https://github.com/smaslan/Spellcross-Mod-Launcher)).
+  - Updated units DEF editor for HonzaQ patch.
+  - Fixed random crash when leaving units DEF editor. 
+  - Few more options for graphics encoder.
+  - Added checking of overlapping units in maps (on load, save or manually).
+  - Fixed some crash/hangup issues when inserting stuff.
+  - Improved GUI features.
+  - Little less buggy.
+  - Not finished.
 
                                  
 ## License
