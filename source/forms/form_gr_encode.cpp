@@ -499,8 +499,9 @@ wxThread::ExitCode ProcTh::Entry()
 			if(info.isPNM())
 			{
 				// PNM animation: all frames encoded
-				
-				auto err = AnimPNM::Encode(save_path, gres_list);
+				auto x_ofs = info.x_offset + m_config.x_offset;
+				auto y_ofs = info.y_offset + m_config.y_offset;
+				auto err = AnimPNM::Encode(save_path, gres_list, x_ofs, y_ofs);
 				if(err)
 				{
 					m_config.mutex->lock();

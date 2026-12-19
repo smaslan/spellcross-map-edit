@@ -921,9 +921,7 @@ int SpellGraphics::AddPNM(uint8_t* data,int dlen,const char* name)
 	// insert new PNM object
 	AnimPNM *pnm = new AnimPNM();
 	m_pnms.push_back(pnm);
-	char temp_name[13];
-	strcpy_noext(temp_name, name);
-	return(m_pnms.back()->Decode(data,temp_name));
+	return(m_pnms.back()->Decode(data,data+dlen,std::filesystem::path(name).stem().string()));
 }
 
 // obtain PNM file from loaded list by name
