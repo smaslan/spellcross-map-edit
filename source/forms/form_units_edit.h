@@ -7,7 +7,7 @@
 
 #pragma once
 
-// <wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-10-19 18:36:51
+// <wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-12-19 15:54:30
 #include <wx/artprov.h>
 #include <wx/xrc/xmlres.h>
 #include <wx/string.h>
@@ -43,7 +43,7 @@
 #include <wx/scrolbar.h>
 #include <wx/bmpbuttn.h>
 
-// </wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-10-19 18:36:51
+// </wxFormsBuilder-include> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-12-19 15:54:30
 
 #include <wx/timer.h>
 
@@ -120,7 +120,7 @@ class FormUnitsEdit : public wxFrame
 
 	protected:
 		
-		// <wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-10-19 18:36:51
+		// <wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-12-19 15:54:30
 		enum
 		{
 			wxID_MM_OPEN_DEF = 5999,
@@ -129,6 +129,7 @@ class FormUnitsEdit : public wxFrame
 			wxID_MM_EXIT,
 			wxID_LBOX_DEFS,
 			wxID_LBOX_TARGET_DEFS,
+			wxID_CB_TO_ALL,
 			wxID_LBOX_UNITS,
 			wxID_PAGE_PROPS,
 			wxID_PAGE_BASIC,
@@ -166,6 +167,7 @@ class FormUnitsEdit : public wxFrame
 		wxListBox* lboxDEF;
 		wxStaticText* m_staticText140;
 		wxListBox* lboxTargetDef;
+		wxCheckBox* cbToAllTargets;
 		wxStaticText* m_staticText137;
 		wxListCtrlVirtual* lboxUnits;
 		wxNotebook* pageProps;
@@ -213,7 +215,7 @@ class FormUnitsEdit : public wxFrame
 		wxStaticText* m_staticText14121;
 		wxPanel* canvasGrpDie;
 
-		// </wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-10-19 18:36:51
+		// </wxFormsBuilder> - Section auto-inserted from 'forms.h' class 'FormUnitsEdit' on 2026-12-19 15:54:30
 
 	public:
 

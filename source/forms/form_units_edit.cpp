@@ -23,7 +23,7 @@ FormUnitsEdit::FormUnitsEdit( wxWindow* parent, wxWindowID id,SpellData *spell_d
 	: wxFrame( parent, id, title, pos, size, style ),
 	m_spell_data(spell_data)
 {
-	// <wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormUnitsEdit' on 2026-10-19 18:36:50
+	// <wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormUnitsEdit' on 2026-12-19 15:54:30
 	this->SetSizeHints( wxDefaultSize, wxDefaultSize );
 	this->SetBackgroundColour( wxSystemSettings::GetColour( wxSYS_COLOUR_MENU ) );
 	
@@ -72,6 +72,9 @@ FormUnitsEdit::FormUnitsEdit( wxWindow* parent, wxWindowID id,SpellData *spell_d
 	
 	lboxTargetDef = new wxListBox( this, wxID_LBOX_TARGET_DEFS, wxDefaultPosition, wxDefaultSize, 0, NULL, wxLB_ALWAYS_SB|wxLB_MULTIPLE );
 	bSizer131->Add( lboxTargetDef, 1, wxBOTTOM|wxRIGHT|wxLEFT|wxEXPAND, 5 );
+	
+	cbToAllTargets = new wxCheckBox( this, wxID_CB_TO_ALL, wxT("Apply changes to target DEF(s)"), wxDefaultPosition, wxDefaultSize, 0 );
+	bSizer131->Add( cbToAllTargets, 0, wxALL, 5 );
 	
 	
 	bSizer129->Add( bSizer131, 0, wxEXPAND, 5 );
@@ -436,7 +439,7 @@ FormUnitsEdit::FormUnitsEdit( wxWindow* parent, wxWindowID id,SpellData *spell_d
 	this->Centre( wxBOTH );
 	
 
-	// </wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormUnitsEdit' on 2026-10-19 18:36:50
+	// </wxFormsBuilder> - Section auto-inserted from 'forms.cpp' class 'FormUnitsEdit' on 2026-12-19 15:54:30
 
 	RescaleWindowDPI(this);
 	
@@ -1780,7 +1783,36 @@ void FormUnitsEdit::OnPGpropChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
+		// update unit property
 		obj->Update();
+
+		if(cbToAllTargets->GetValue())
+		{
+			// also copy to target DEFs
+			std::vector<std::shared_ptr<SpellUnits>> def_list;
+			wxArrayInt sel;
+			lboxTargetDef->GetSelections(sel);
+			for(auto &id: sel)
+				if(id >= 0 && id < m_defs.size())
+					def_list.push_back(m_defs[id]);
+
+			// target unit
+			if(!m_units)
+				return;
+			if(!m_unit)
+				return;
+			int uid = m_unit->type_id;		
+
+			// for each target:
+			for(auto &def: def_list)
+			{
+				auto target_unit = def->GetUnit(uid);
+				if(!target_unit)
+					continue;
+				obj->Copy(m_unit,target_unit);
+			}			
+		}
+				
 		
 		auto name = prop->GetName().ToStdString();
 		if(iequals({"action_type"s,"die_action_type"s},name) >= 0)
