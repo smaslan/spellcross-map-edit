@@ -112,6 +112,7 @@ class FormUnitsEdit : public wxFrame
 			CLR_ALL_UNITS,
 			ADD_UNIT,
 			DUP_UNIT,
+			REM_UNIT,
 			COPY_TO_TARGET,
 			RESET_ANIM_FRAMES,
 			COPY_PROP,
