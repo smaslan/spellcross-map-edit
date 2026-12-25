@@ -311,7 +311,7 @@ class SpellMap
 		// unit range map		
 		int unit_range_view_mode;
 		int unit_range_view_mode_lock;
-		uint8_t *GetUnitRangeFilter(int x,int y);
+		uint8_t *GetUnitRangeFilter(int x,int y, bool unit_in_placement=false);
 		uint8_t *default_filter;
 		uint8_t *render_filter;
 		int viewingUnitMoveRange() {return(unit_range_view_mode == UNIT_RANGE_MOVE);};
@@ -793,6 +793,9 @@ class SpellMap
 		int SaveDTA(std::wstring path);
 		int SaveDEF(std::wstring path);
 		int IsLoaded();
+		bool TileIsAIrange(int x,int y);
+		bool TileIsAIrange(const MapXY &pos);
+		bool TileIsAIrange();
 		bool TileIsVisible(int x, int y);
 		bool TileIsVisible(MapXY &pos);
 		bool TileIsVisible();
@@ -887,6 +890,7 @@ class SpellMap
 		int AssignUnitID(MapUnit* unit);
 		int SortUnitIDs();
 		void SortUnits();
+		bool isUnitInPlacement();
 		MapUnit *GetCursorUnit(TScroll* scroll=NULL);
 		MapUnit *CheckOverlapUnit(MapUnit *ref_unit);
 		int CheckOverlapUnits(std::string &report, std::vector<MapUnit*> &units_list);

@@ -4445,7 +4445,8 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 
 	MapUnit* unit = GetSelectedUnit();
 	
-
+	// some unit being placed?
+	bool unit_in_placement = isUnitInPlacement();
 
 	// --- Render Layer 1 - ground sprites ---
 	for (m = 0; m < ys_size; m++)
@@ -4459,7 +4460,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 			int mxy = ConvXY(n + xs_ofs,m + ys_ofs*2);
 
 			// select view area
-			uint8_t *fil = GetUnitRangeFilter(n + xs_ofs,m + ys_ofs*2);				
+			uint8_t *fil = GetUnitRangeFilter(n + xs_ofs,m + ys_ofs*2,unit_in_placement);
 
 			// game mode view range
 			if(use_view_mask && unit_view->view[mxy] == 0)
@@ -4532,7 +4533,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 			int mxy = ConvXY(pos);
 			
 			// game mode view range
-			uint8_t* fil = GetUnitRangeFilter(anm->x_pos,anm->y_pos);
+			uint8_t* fil = GetUnitRangeFilter(anm->x_pos,anm->y_pos,unit_in_placement);
 			if(use_view_mask && unit_view->view[mxy] == 0)
 				continue;
 			else if(use_view_mask && unit_view->view[mxy] == 1)
@@ -4587,7 +4588,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 				int mxy = ConvXY(pos->x,pos->y);
 
 				// game mode view range
-				uint8_t* fil = GetUnitRangeFilter(pos->x,pos->y);
+				uint8_t* fil = GetUnitRangeFilter(pos->x,pos->y,unit_in_placement);
 				if(use_view_mask && unit_view->view[mxy] == 0)
 					continue;
 				else if(use_view_mask && unit_view->view[mxy] == 1)
@@ -4683,7 +4684,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 			int mxy = ConvXY(n + xs_ofs, m + ys_ofs*2);
 
 			// game mode view range
-			uint8_t* fil = GetUnitRangeFilter(n + xs_ofs,m + ys_ofs*2);
+			uint8_t* fil = GetUnitRangeFilter(n + xs_ofs,m + ys_ofs*2,unit_in_placement);
 			if(use_view_mask && unit_view->view[mxy] == 0)
 				continue;
 			else if(use_view_mask && unit_view->view[mxy] == 1)
@@ -4724,7 +4725,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 			int mxy = ConvXY(pos);
 
 			// game mode view range
-			uint8_t* fil = GetUnitRangeFilter(pnm->x_pos,pnm->y_pos);
+			uint8_t* fil = GetUnitRangeFilter(pnm->x_pos,pnm->y_pos,unit_in_placement);
 			if(use_view_mask && unit_view->view[mxy] == 0)
 				continue;
 			else if(use_view_mask && unit_view->view[mxy] == 1)
@@ -4767,7 +4768,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 			int mxy = ConvXY(pos);
 
 			// select view area
-			uint8_t* filter = GetUnitRangeFilter(n + xs_ofs,m + ys_ofs * 2);
+			uint8_t* filter = GetUnitRangeFilter(n + xs_ofs,m + ys_ofs * 2,unit_in_placement);
 
 			// tile selected
 			int is_selected = (msel.size() && msel[0].IsSelected() && msel[0].x - xs_ofs == n && msel[0].y - ys_ofs*2 == m);
@@ -4919,7 +4920,7 @@ int SpellMap::Render(wxBitmap &bmp, TScroll* scroll, SpellTool *tool,std::functi
 				int mxy = ConvXY(pos->x,pos->y);
 
 				// game mode view range
-				uint8_t* fil = GetUnitRangeFilter(pos->x,pos->y);
+				uint8_t* fil = GetUnitRangeFilter(pos->x,pos->y,unit_in_placement);
 				if(use_view_mask && unit_view->view[mxy] == 0)
 					continue;
 				else if(use_view_mask && unit_view->view[mxy] == 1)
@@ -5888,7 +5889,7 @@ void SpellMap::SetRenderFilter(uint8_t* filter)
 }
 
 // get filter pointer or NULL based for the tile
-uint8_t* SpellMap::GetUnitRangeFilter(int x, int y)
+uint8_t* SpellMap::GetUnitRangeFilter(int x, int y, bool unit_in_placement)
 {
 	int mxy = ConvXY(x,y);
 	if(render_filter)
@@ -5900,6 +5901,8 @@ uint8_t* SpellMap::GetUnitRangeFilter(int x, int y)
 	if(viewingUnitAttackRange() && unit_view->attack_map[mxy] > 0)
 		return(terrain->filter->redpal);
 	if(viewingUnitMoveRange() || viewingUnitAttackRange())
+		return(terrain->filter->darkpal);
+	if(unit_in_placement && !TileIsAIrange(x,y))
 		return(terrain->filter->darkpal);
 	if(!TileIsVisible(x,y))
 		return(terrain->filter->darkpal);
@@ -6312,6 +6315,13 @@ int SpellMap::CheckOverlapUnits(std::string &report, std::vector<MapUnit*> &unit
 			overlap_pairs.push_back(canonical_pair);
 			units_list.push_back(ref_unit);
 			units_list.push_back(overlap);
+		}
+		if(!TileIsAIrange(ref_unit->coor))
+		{
+			report += string_format("#%d '%s' is outside AI valid range at [x,y]=[%d,%d]\n",
+				ref_unit->id, ref_unit->GetUnitName(),
+				ref_unit->coor.x, ref_unit->coor.y);
+			units_list.push_back(ref_unit);
 		}
 	}
 	report = trim_whites(report);
@@ -8322,7 +8332,25 @@ int SpellMap::FinishUnits()
 
 
 
-
+// returns true when tile is valid for placement regaring AI algorithm (there is guard band around map edges)
+bool SpellMap::TileIsAIrange(int x,int y)
+{
+	int is_even = !!(y&1);
+	int x_ok = (x >= (1 + !is_even)) && (x < x_size-3);	
+	return(x_ok && y >= 9 && y < (y_size-14));
+}
+// returns true when tile is valid for placement regaring AI algorithm (there is guard band around map edges)
+bool SpellMap::TileIsAIrange(const MapXY &pos)
+{
+	return TileIsAIrange(pos.x, pos.y);
+}
+bool SpellMap::TileIsAIrange()
+{
+	auto pos = GetSelection();
+	if(!pos.IsSelected())
+		return(false);
+	return(TileIsAIrange(pos.x, pos.y));
+}
 
 
 // returns true when tile is in the normally visible area of map, false for the dark map bevel
@@ -9774,6 +9802,18 @@ int SpellMap::SortUnitIDs()
 	if(last_error.empty())
 		last_error = err_str;
 	return(ret);
+}
+
+// is some unit in placement mode?
+bool SpellMap::isUnitInPlacement()
+{
+	if(std::ranges::any_of(units, [](const MapUnit* unit) { return unit->in_placement; }))
+		return(true);
+	for(auto &evt: events->GetEvents())
+		for(auto &u: evt->units)
+			if(u.unit->in_placement)
+				return(true);
+	return(false);
 }
 
 

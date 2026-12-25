@@ -466,7 +466,7 @@ MainFrame::MainFrame(SpellConfig* config, SpellMap *&map, SpellData *&spelldata,
     menuTools->Append(wxID_ANY,"","",wxITEM_SEPARATOR);
     menuTools->Append(ID_ViewObjects,"Objects editor","",wxITEM_NORMAL);
     menuTools->Append(ID_EditTileFlags,"Edit tile flags\tCtrl+F","",wxITEM_NORMAL);
-    menuTools->Append(ID_CheckOverlapUnits,"Check overlapping units\tAlt+O","",wxITEM_NORMAL);
+    menuTools->Append(ID_CheckOverlapUnits,"Check misplaced units\tAlt+O","",wxITEM_NORMAL);
     menuTools->Append(wxID_ANY,"","",wxITEM_SEPARATOR);
     menuTools->Append(ID_ViewMiniMap,"View mini-map","",wxITEM_NORMAL);
     menuTools->Append(ID_ViewVoxZ,"View Z-map","",wxITEM_NORMAL);
@@ -1879,7 +1879,7 @@ void MainFrame::OnCheckOverlapUnits(wxCommandEvent& event)
     std::vector<MapUnit*> units_list;
     if(spell_map->CheckOverlapUnits(report, units_list))
     {
-        wxMessageBox(wxString(report), _("Overlapping Units Found"), wxOK | wxICON_INFORMATION);
+        wxMessageBox(wxString(report), _("Misplaced Units Found"), wxOK | wxICON_INFORMATION);
 
 		// pick first unit in list
 		if(!units_list.empty())
@@ -1888,7 +1888,7 @@ void MainFrame::OnCheckOverlapUnits(wxCommandEvent& event)
     else if(event.GetId() == ID_CheckOverlapUnits)
     {
 		// only if explicitly requested by user
-        wxMessageBox(_("No overlapping units found."), _("Check Overlap"), wxOK | wxICON_INFORMATION);
+        wxMessageBox(_("No misplaced units found."), _("Check units Misplacement"), wxOK | wxICON_INFORMATION);
     }    
 }
 
@@ -3281,14 +3281,14 @@ void MainFrame::OnCanvasLMouseDown(wxMouseEvent& event)
 						sel_unit->coor_orig = sel_unit->coor; // store orig position for canceling move
 
                     bool was_new_unit = false;
-                    if(spell_map->TileIsVisible() && !is_dup)
+                    if(spell_map->TileIsAIrange() && !is_dup)
                         was_new_unit = sel_unit->not_placed_yet;
 
                     if(sel_evt)
                         sel_evt->in_placement = false;
-                    if(sel_unit->in_placement && spell_map->TileIsVisible() && !is_dup)
+                    if(sel_unit->in_placement && spell_map->TileIsAIrange() && !is_dup)
                         sel_unit->not_placed_yet = false;
-                    if(spell_map->TileIsVisible() && (!is_dup || (is_dup && !sel_unit->in_placement)))
+                    if(!sel_unit->in_placement || (spell_map->TileIsAIrange() && (!is_dup || (is_dup && !sel_unit->in_placement))))
                         sel_unit->in_placement = !sel_unit->in_placement;
 
                     if(sel_unit->in_placement && sel_evt)
